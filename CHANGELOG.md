@@ -14,6 +14,7 @@ Rules differ from 1.3.0 only where the full path has no background rows: 0 of 61
 - `GPEStable` used the global NumPy random state. It takes `random_state`, and results repeat.
 - `GPEMonotonic` ignored the predicted class: "higher value, higher class" also argues for the lower class with a low value. It now swaps the direction for the lower class of a binary model.
 - GPE-IT no longer warns on empty subsets.
+- `simplify_conditions` on hand-made conditions: it dropped `in` conditions, ignored the missing-value flag when merging `>` with `>=` or `<` with `<=`, and merged conditions with different `float32_input`, all of which changed the selected rows. Paths read from a tree have none of these, and their rules are unchanged.
 
 ### Changed
 - `GPEExplainer` and all variants reject regression trees, multi-output trees and unfitted models with a clear error. Regression trees never pruned, because precision compares classes.

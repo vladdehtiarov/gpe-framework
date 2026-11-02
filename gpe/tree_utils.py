@@ -331,61 +331,26 @@ def simplify_conditions(conditions: List[Condition]) -> List[Condition]:
     Returns:
         Simplified list of conditions
     """
-    # Group conditions by feature
-    feature_conditions: Dict[int, List[Condition]] = {}
+    # Rounding to float32 changes what a threshold selects, so only like merges with like
+    groups: Dict[Tuple[int, bool], List[Condition]] = {}
     for cond in conditions:
-        if cond.feature_index not in feature_conditions:
-            feature_conditions[cond.feature_index] = []
-        feature_conditions[cond.feature_index].append(cond)
+        groups.setdefault((cond.feature_index, cond.float32_input), []).append(cond)
     
-    simplified = []
-    
-    def keep(best: Condition, sources: List[Condition]) -> Condition:
+    def tightest(sources: List[Condition], key) -> Condition:
+        best = min(sources, key=key)
         missing = all(c.matches_missing for c in sources)
         return best if missing == best.matches_missing else replace(best, matches_missing=missing)
     
-    for feature_idx, conds in feature_conditions.items():
-        # Find the tightest bounds
-        lower_bounds = [c for c in conds if c.operator in ['>', '>=']]
-        upper_bounds = [c for c in conds if c.operator in ['<', '<=']]
-        equality = [c for c in conds if c.operator in ['==', '!=']]
-        
-        # Keep tightest lower bound
+    simplified = []
+    for conds in groups.values():
+        lower_bounds = [c for c in conds if c.operator in ('>', '>=')]
+        upper_bounds = [c for c in conds if c.operator in ('<', '<=')]
+        # At the same threshold the strict bound selects fewer rows
         if lower_bounds:
-            if any(c.operator == '>' for c in lower_bounds):
-                # All '>' conditions, keep highest threshold
-                gt_conds = [c for c in lower_bounds if c.operator == '>']
-                if gt_conds:
-                    best = max(gt_conds, key=lambda c: c.threshold)
-                    simplified.append(keep(best, gt_conds))
-                gte_conds = [c for c in lower_bounds if c.operator == '>=']
-                if gte_conds:
-                    best = max(gte_conds, key=lambda c: c.threshold)
-                    # Only add if not dominated by a '>' condition
-                    if not gt_conds or best.threshold > max(c.threshold for c in gt_conds):
-                        simplified.append(best)
-            else:
-                best = max(lower_bounds, key=lambda c: c.threshold)
-                simplified.append(keep(best, lower_bounds))
-        
-        # Keep tightest upper bound
+            simplified.append(tightest(lower_bounds, lambda c: (-c.threshold, c.operator != '>')))
         if upper_bounds:
-            if any(c.operator == '<' for c in upper_bounds):
-                lt_conds = [c for c in upper_bounds if c.operator == '<']
-                if lt_conds:
-                    best = min(lt_conds, key=lambda c: c.threshold)
-                    simplified.append(keep(best, lt_conds))
-                lte_conds = [c for c in upper_bounds if c.operator == '<=']
-                if lte_conds:
-                    best = min(lte_conds, key=lambda c: c.threshold)
-                    if not lt_conds or best.threshold < min(c.threshold for c in lt_conds):
-                        simplified.append(best)
-            else:
-                best = min(upper_bounds, key=lambda c: c.threshold)
-                simplified.append(keep(best, upper_bounds))
-        
-        # Keep equality conditions as-is
-        simplified.extend(equality)
+            simplified.append(tightest(upper_bounds, lambda c: (c.threshold, c.operator != '<')))
+        simplified.extend(c for c in conds if c.operator not in ('>', '>=', '<', '<='))
     
     return simplified
 
