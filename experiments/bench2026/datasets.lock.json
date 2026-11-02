@@ -1,0 +1,37 @@
+{
+  "compas": {
+    "columns": 13,
+    "minority_share": 0.470443,
+    "openml_id": 42193,
+    "rows": 5278,
+    "sha256": "2af1a60d66b0485673cf8bb80b45dd7d796cb4caf75f15f039f869161bec8059"
+  },
+  "credit-g": {
+    "columns": 20,
+    "minority_share": 0.3,
+    "openml_id": 31,
+    "rows": 1000,
+    "sha256": "80ac5002426eac1226fc581b74e1641b031129841fc5df554f4bb57b14588282"
+  },
+  "diabetes": {
+    "columns": 8,
+    "minority_share": 0.348958,
+    "openml_id": 37,
+    "rows": 768,
+    "sha256": "aadc3968a15c420b36d417972a18047c077ea153bc0291cb7ec92762d6de94b1"
+  },
+  "tic-tac-toe": {
+    "columns": 9,
+    "minority_share": 0.346555,
+    "openml_id": 50,
+    "rows": 958,
+    "sha256": "c54514b8d91638b8062f4b868c00bb67fc7d501c6929fb5d4788770824a7a0ce"
+  },
+  "wdbc": {
+    "columns": 30,
+    "minority_share": 0.372583,
+    "openml_id": 1510,
+    "rows": 569,
+    "sha256": "d175b4d479e94461c19d8ad0437d5619cb5e0d24a921f13b8768eb264c157a49"
+  }
+}

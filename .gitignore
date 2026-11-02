@@ -103,3 +103,6 @@ experiments/results/
 
 # Prepared experiment data
 experiments/.cache/
+
+# Solver scratch files written by PyXAI
+tmp/

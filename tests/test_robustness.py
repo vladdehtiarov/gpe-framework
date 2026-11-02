@@ -775,3 +775,30 @@ class TestVisualization:
         assert viz.plot_comparison({"a": exp, "b": batch[1]}) is not None
         assert viz.plot_metrics_summary(batch) is not None
         matplotlib.pyplot.close("all")
+
+
+class TestGapsFoundByMutation:
+    """Each of these was a planted defect that no test noticed."""
+
+    @staticmethod
+    def certified(**kwargs):
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(1500, 4))
+        y = (X[:, 0] + X[:, 1] > 0).astype(int)
+        tree = DecisionTreeClassifier(max_depth=4, random_state=0).fit(X[:500], y[:500])
+        return CertifiedGPE(tree, X[500:], min_precision=0.9, delta=0.05, **kwargs), X
+
+    def test_chain_budget_is_divided_by_the_leaves(self):
+        method, _ = self.certified(alpha_scheme="chain")
+        level = method._level_function(4, 0.05, None, 5)
+        assert level(2) == pytest.approx(0.05 / 5)
+
+    @pytest.mark.parametrize("interval, promised", [("clopper_pearson", True), ("hoeffding", True), ("wilson", False)])
+    def test_wilson_is_never_reported_as_a_guarantee(self, interval, promised):
+        method, X = self.certified(interval=interval)
+        assert method.explain(X[1000]).certificate.guarantee is promised
+
+    def test_negative_infinity_survives_json(self):
+        condition = Condition(0, "a", ">", -np.inf)
+        restored = Condition.from_dict(json.loads(json.dumps(condition.to_dict())))
+        assert restored.threshold == -np.inf
