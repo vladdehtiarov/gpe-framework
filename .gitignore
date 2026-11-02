@@ -100,3 +100,6 @@ docs/*.csv
 experiments/results/
 *.log
 
+
+# Prepared experiment data
+experiments/.cache/
