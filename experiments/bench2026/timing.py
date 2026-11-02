@@ -101,6 +101,7 @@ def main():
     parser.add_argument("--seeds", nargs="*", type=int, default=[0, 1, 2])
     parser.add_argument("--force", action="store_true", help="Run under load; the file is named accordingly")
     args = parser.parse_args()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     warnings.filterwarnings("ignore")
 
     load = os.getloadavg()[0]
