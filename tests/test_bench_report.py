@@ -120,6 +120,23 @@ class TestComparison:
         assert p_rope > 0.9
 
 
+def test_case_studies_stay_out_of_the_tests(tmp_path):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    for name in ("d0", "d1", "d2", "d3", "d4", "credit-risk"):
+        records = [rows(dataset=name, method=m, instance=i, n_features=1000.0 if name == "credit-risk" else 2.0 + j)
+                   for j, m in enumerate(("gpe_core", "axp")) for i in range(3)]
+        pd.DataFrame(records).to_csv(raw / f"{name}__DT-6__0.csv.gz", index=False)
+        (raw / f"{name}__DT-6__0.model.json").write_text(json.dumps(dict(
+            dataset=name, model="DT-6", seed=0, gate_passed=True, accuracy=0.8, balanced_accuracy=0.7,
+            roc_auc=0.8, auprc=0.6, predicted_minority_share=0.3, minority_share=0.3)))
+    out = build(raw, tmp_path / "tables")
+    assert set(pd.read_csv(out / "case_studies.csv")["dataset"]) == {"credit-risk"}
+    assert "credit-risk" not in set(pd.read_csv(out / "by_dataset.csv")["dataset"])
+    tests = pd.read_csv(out / "wilcoxon_vs_reference.csv")
+    assert tests[tests["metric"] == "n_features"]["n_datasets"].iloc[0] == 5
+
+
 def test_build_writes_every_table_end_to_end(tmp_path):
     raw = tmp_path / "raw"
     raw.mkdir()

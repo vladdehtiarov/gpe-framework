@@ -4,11 +4,20 @@ Comparison of local explanation methods for tree models on 15 OpenML datasets.
 Every number in the thesis tables comes from here, by these commands:
 
 ```bash
-pip install -r experiments/bench2026/requirements.lock
+./experiments/bench2026/run_all.sh     # all stages, resumable; ends with results_bench2026/DONE.txt
+```
+
+Stages, each also runnable alone:
+
+```bash
 python -m experiments.bench2026.run --workers 12      # results_bench2026/raw/, resumable
 python -m experiments.bench2026.report                # results_bench2026/tables/
 python -m experiments.bench2026.timing                # on an idle machine; refuses under load
 ```
+
+Case studies: Credit Risk and Credit Card Fraud, decision trees only, reported in `tables/case_studies.csv`
+and left out of the tests across datasets. Lending Club is not run here: at 2.26M rows it does not fit the
+per-instance evaluation on E in reasonable time.
 
 ## Protocol
 

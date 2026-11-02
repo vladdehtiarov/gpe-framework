@@ -1,10 +1,31 @@
 {
+  "adult": {
+    "columns": 14,
+    "minority_share": 0.239282,
+    "openml_id": 1590,
+    "rows": 48842,
+    "sha256": "f55ede4a0382f945a1b99097053b75c00ed477895346a4f585b2835a87f6e7b7"
+  },
+  "bank-marketing": {
+    "columns": 16,
+    "minority_share": 0.116985,
+    "openml_id": 1461,
+    "rows": 45211,
+    "sha256": "6d32446e8fc085056b963f299fa18691dbfceea1e7129c353da79e9dd1daf890"
+  },
   "compas": {
     "columns": 13,
     "minority_share": 0.470443,
     "openml_id": 42193,
     "rows": 5278,
     "sha256": "2af1a60d66b0485673cf8bb80b45dd7d796cb4caf75f15f039f869161bec8059"
+  },
+  "credit-card-fraud": {
+    "columns": 29,
+    "minority_share": 0.001727,
+    "openml_id": 1597,
+    "rows": 284807,
+    "sha256": "89917c227e48d3b6899b610eb8ab2f7b00a00307c5e29fd9a04a5eaceae87273"
   },
   "credit-g": {
     "columns": 20,
@@ -13,12 +34,75 @@
     "rows": 1000,
     "sha256": "80ac5002426eac1226fc581b74e1641b031129841fc5df554f4bb57b14588282"
   },
+  "credit-risk": {
+    "columns": 11,
+    "minority_share": 0.218164,
+    "openml_id": "local:credit_risk_dataset.csv",
+    "rows": 32581,
+    "sha256": "0b85602a649d9a9f10aae31712be77b9f9160a3bb189d4e1a6244ab21f2cd08b"
+  },
   "diabetes": {
     "columns": 8,
     "minority_share": 0.348958,
     "openml_id": 37,
     "rows": 768,
     "sha256": "aadc3968a15c420b36d417972a18047c077ea153bc0291cb7ec92762d6de94b1"
+  },
+  "give-me-credit": {
+    "columns": 10,
+    "minority_share": 0.06684,
+    "openml_id": 45577,
+    "rows": 150000,
+    "sha256": "717a9aeee38a80b2be2589e4a911cb354f23035ff82df010d7d5f24bfae93091"
+  },
+  "heloc": {
+    "columns": 23,
+    "minority_share": 0.478057,
+    "openml_id": 46932,
+    "rows": 10459,
+    "sha256": "8e9be20b935e6cf9d2baa6b196694673bfa1632066e50b180e12d37c197b0d35"
+  },
+  "kr-vs-kp": {
+    "columns": 36,
+    "minority_share": 0.477785,
+    "openml_id": 3,
+    "rows": 3196,
+    "sha256": "781c28e7c9db9c8ec0f6b88250630711357bbc1e4fab48f4eb77946ff325e293"
+  },
+  "magic": {
+    "columns": 10,
+    "minority_share": 0.35163,
+    "openml_id": 1120,
+    "rows": 19020,
+    "sha256": "407c1e7f1c45e0cff606169800d15cfb56c6b549cd5944930c0e59b5f2a55ff0"
+  },
+  "phoneme": {
+    "columns": 5,
+    "minority_share": 0.293486,
+    "openml_id": 1489,
+    "rows": 5404,
+    "sha256": "9de999d8e2150e8754c6ce51f122feb8f8a9b445c10b8ce774b59ef69475284c"
+  },
+  "qsar-biodeg": {
+    "columns": 41,
+    "minority_share": 0.337441,
+    "openml_id": 1494,
+    "rows": 1055,
+    "sha256": "587dd7150fedb68877746731d3ba881ec4a2548b65fb11ed9fb813746850bc11"
+  },
+  "spambase": {
+    "columns": 57,
+    "minority_share": 0.394045,
+    "openml_id": 44,
+    "rows": 4601,
+    "sha256": "2e1afb170c95621c87a98d9b68e89ecb035fd81a73879438e3c33e9b3d915ee1"
+  },
+  "taiwan-default": {
+    "columns": 23,
+    "minority_share": 0.2212,
+    "openml_id": 42477,
+    "rows": 30000,
+    "sha256": "f164aba9749c3209806248edfec963d84731b789cfb80124934109c6b1318a63"
   },
   "tic-tac-toe": {
     "columns": 9,

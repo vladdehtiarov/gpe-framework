@@ -17,6 +17,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import friedmanchisquare, wilcoxon
 
+from .data import CASE_STUDIES
+
 OUT_DIR = Path(__file__).resolve().parent.parent / "results_bench2026"
 TABLES = OUT_DIR / "tables"
 
@@ -212,6 +214,12 @@ def build(raw_dir=None, out=None):
     models.to_csv(out / "models.csv", index=False, float_format="%.4f")
 
     gated = apply_gate(rows, models)
+    # Case studies are described on their own and stay out of every test across datasets
+    is_case = gated["dataset"].isin(CASE_STUDIES)
+    if is_case.any():
+        cases = dataset_values(instance_values(gated[is_case]))
+        cases.to_csv(out / "case_studies.csv", index=False, float_format="%.5f")
+    gated = gated[~is_case]
     main = instance_values(gated)
     values = dataset_values(main)
     values.to_csv(out / "by_dataset.csv", index=False, float_format="%.5f")

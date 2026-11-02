@@ -6,6 +6,7 @@ Every table is pinned by OpenML ID and version, and the prepared copy by SHA-256
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -37,7 +38,7 @@ DATASETS = {
     "diabetes": 37,
     "wdbc": 1510,
 }
-CASE_STUDIES = {"credit-card-fraud": 1597}
+CASE_STUDIES = {"credit-card-fraud": 1597, "credit-risk": "local:credit_risk_dataset.csv"}
 
 MAX_ONE_HOT_LEVELS = 12
 MIN_BALANCED_ACCURACY = 0.60
@@ -50,11 +51,16 @@ def load_table(name):
         table = pd.read_pickle(path)
         return table.drop(columns="__target__"), table["__target__"].to_numpy()
 
-    import openml
-
     data_id = {**DATASETS, **CASE_STUDIES}[name]
-    dataset = openml.datasets.get_dataset(data_id, download_data=True)
-    X, target, _, _ = dataset.get_data(target=dataset.default_target_attribute)
+    if isinstance(data_id, str):
+        docs = Path(os.environ.get("GPE_DOCS_DIR", ROOT / "docs"))
+        X = pd.read_csv(docs / data_id.split(":", 1)[1])
+        target = X.pop("loan_status")
+    else:
+        import openml
+
+        dataset = openml.datasets.get_dataset(data_id, download_data=True)
+        X, target, _, _ = dataset.get_data(target=dataset.default_target_attribute)
     counts = pd.Series(target).value_counts()
     y = (pd.Series(target).to_numpy() == counts.index[-1]).astype(int)
 
