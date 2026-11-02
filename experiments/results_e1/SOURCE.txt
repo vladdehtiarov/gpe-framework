@@ -1,0 +1,2 @@
+Started at commit 78d7fba; environment.json records the HEAD at the end of the run (1c66d5e).
+gpe/, baselines/ and experiments/e1_simulation.py are identical between the two.

@@ -69,6 +69,13 @@
     "rows": 3196,
     "sha256": "781c28e7c9db9c8ec0f6b88250630711357bbc1e4fab48f4eb77946ff325e293"
   },
+  "lending-club": {
+    "columns": 26,
+    "minority_share": 0.19965,
+    "openml_id": "local:lending_club_2007_to_2018Q4.csv",
+    "rows": 1345350,
+    "sha256": "8a48b079c4d1ee9e9897d60a1e92bfe02675d43246a549d41af355f06ab66a10"
+  },
   "magic": {
     "columns": 10,
     "minority_share": 0.35163,
