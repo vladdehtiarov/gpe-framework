@@ -38,7 +38,29 @@ DATASETS = {
     "diabetes": 37,
     "wdbc": 1510,
 }
-CASE_STUDIES = {"credit-card-fraud": 1597, "credit-risk": "local:credit_risk_dataset.csv"}
+CASE_STUDIES = {
+    "credit-card-fraud": 1597,
+    "credit-risk": "local:credit_risk_dataset.csv",
+    "lending-club": "local:lending_club_2007_to_2018Q4.csv",
+}
+
+# Known when the loan is issued. Payment history and later FICO would leak the outcome.
+LENDING_CLUB_FEATURES = [
+    "loan_amnt", "term", "int_rate", "installment", "grade", "emp_length", "home_ownership", "annual_inc",
+    "verification_status", "purpose", "addr_state", "dti", "delinq_2yrs", "earliest_cr_line", "fico_range_low",
+    "fico_range_high", "inq_last_6mths", "open_acc", "pub_rec", "revol_bal", "revol_util", "total_acc",
+    "initial_list_status", "application_type", "mort_acc", "pub_rec_bankruptcies",
+]
+
+
+def load_lending_club(path):
+    """Finished loans only: 'Current' and the late statuses have no outcome yet."""
+    table = pd.read_csv(path, usecols=LENDING_CLUB_FEATURES + ["loan_status"], low_memory=False)
+    table = table[table["loan_status"].isin(["Fully Paid", "Charged Off", "Default"])]
+    target = (table["loan_status"] != "Fully Paid").astype(int)
+    X = table.drop(columns="loan_status")
+    X["earliest_cr_line"] = pd.to_datetime(X["earliest_cr_line"], format="%b-%Y", errors="coerce").dt.year.astype(float)
+    return X.reset_index(drop=True), target.reset_index(drop=True)
 
 MAX_ONE_HOT_LEVELS = 12
 MIN_BALANCED_ACCURACY = 0.60
@@ -46,16 +68,20 @@ MIN_BALANCED_ACCURACY = 0.60
 
 def load_table(name):
     """Features as a DataFrame and the target as 0/1, with 1 for the minority class."""
-    path = CACHE_DIR / f"{name}.pkl"
-    if path.exists():
-        table = pd.read_pickle(path)
+    cached = CACHE_DIR / f"{name}.pkl"
+    if cached.exists():
+        table = pd.read_pickle(cached)
         return table.drop(columns="__target__"), table["__target__"].to_numpy()
 
     data_id = {**DATASETS, **CASE_STUDIES}[name]
     if isinstance(data_id, str):
         docs = Path(os.environ.get("GPE_DOCS_DIR", ROOT / "docs"))
-        X = pd.read_csv(docs / data_id.split(":", 1)[1])
-        target = X.pop("loan_status")
+        source = docs / data_id.split(":", 1)[1]
+        if name == "lending-club":
+            X, target = load_lending_club(source)
+        else:
+            X = pd.read_csv(source)
+            target = X.pop("loan_status")
     else:
         import openml
 
@@ -71,7 +97,7 @@ def load_table(name):
             X[column] = X[column].astype(object).where(X[column].notna(), None)
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    X.assign(__target__=y).to_pickle(path)
+    X.assign(__target__=y).to_pickle(cached)
     return X, y
 
 

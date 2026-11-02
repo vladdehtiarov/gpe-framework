@@ -229,6 +229,21 @@ class TestC45:
 
 
 class TestData:
+    def test_loading_a_local_table_never_writes_to_its_source(self, tmp_path, monkeypatch):
+        """A rebound variable once sent the cache write onto the source CSV."""
+        import experiments.bench2026.data as data
+
+        source = tmp_path / "docs" / "credit_risk_dataset.csv"
+        source.parent.mkdir()
+        pd.DataFrame({"a": [1.0, 2.0, 3.0, 4.0], "loan_status": [0, 0, 0, 1]}).to_csv(source, index=False)
+        before = source.read_bytes()
+        monkeypatch.setenv("GPE_DOCS_DIR", str(source.parent))
+        monkeypatch.setattr(data, "CACHE_DIR", tmp_path / "cache")
+        X, y = data.load_table("credit-risk")
+        assert source.read_bytes() == before
+        assert (tmp_path / "cache" / "credit-risk.pkl").exists()
+        assert y.tolist() == [0, 0, 0, 1] and data.load_table("credit-risk")[1].tolist() == [0, 0, 0, 1]
+
     def test_preprocessor_learns_only_from_training_rows(self):
         train = pd.DataFrame({"a": [1.0, np.nan, 3.0], "b": ["x", "y", None]})
         test = pd.DataFrame({"a": [np.nan, 100.0], "b": ["new", "x"]})
