@@ -31,7 +31,7 @@ Published comparisons with these wrappers should be read with the notes below.
 - `AnchorsWrapper` lost conditions on such names and used bounds rounded to two decimals. It now uses `features()` and snaps bounds to the quartile edges. Its `precision` and `coverage` are those Anchors reports on its perturbation distribution; comparisons must recompute them on data.
 
 ### Tests
-- 98 new tests: `tests/test_robustness.py`, `tests/test_baselines.py`. All variants, the visualization module and the baseline wrappers now run in the test suite.
+- New `tests/test_robustness.py`, `tests/test_baselines.py`, `tests/test_tree_utils.py`. All variants, the visualization module and the baseline wrappers now run in the test suite.
 
 ## 1.3.0 — 2026-11-02
 
