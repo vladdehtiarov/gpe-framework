@@ -158,7 +158,7 @@ static int8_t bench_check(bench_method_t m, uint32_t i, uint8_t pred, gpe_rule_t
 }
 
 static void __attribute__((noinline)) bench_method(uint32_t run, bench_method_t m) {
-    gpe_rule_t rule;
+    gpe_rule_t rule = {0};
     uint8_t pred = 0;
     uint32_t calls = 0;
 

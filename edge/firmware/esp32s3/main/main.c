@@ -57,7 +57,7 @@ uint32_t bench_wall_us(void) {
 void bench_stack_paint(const void *ref) {
     (void)ref;
     volatile uint8_t marker = 0;
-    uint8_t *limit = (uint8_t *)&marker - STACK_MARGIN;
+    uint8_t *limit = (uint8_t *)((uintptr_t)&marker - STACK_MARGIN);
     uint8_t *bottom = (uint8_t *)bench_task_stack;
     for (uint8_t *p = bottom; p < limit; p++) {
         *p = STACK_PATTERN;

@@ -2,7 +2,7 @@
 
 Code to measure what one explanation of a decision-tree prediction costs on a microcontroller: time, flash, RAM and stack, for GPE and the two methods it is compared with.
 
-**Status.** Nothing in this directory has run on a board yet. The C library, the exporter and the collection scripts are verified on the Mac against the Python package (see "What was verified"). The firmware for the ESP32-S3 SuperMini and the Raspberry Pi Pico has **not been compiled**: no ESP-IDF, Pico SDK or cross compiler was installed when it was written. Any number printed by the host tools (`board=host`) is a sanity check of the pipeline and is never an Edge result. Energy is out of scope.
+**Status.** Nothing in this directory has run on a board yet. Both firmwares compile with the `--demo` header: ESP-IDF v6.1 (`-O2`, warnings as errors) and Pico SDK 2.3.1 with arm-none-eabi-gcc 15.2.1. The C library, the exporter and the collection scripts are verified on the Mac against the Python package (see "What was verified"). The firmware for the ESP32-S3 SuperMini and the Raspberry Pi Pico has **not been compiled**: no ESP-IDF, Pico SDK or cross compiler was installed when it was written. Any number printed by the host tools (`board=host`) is a sanity check of the pipeline and is never an Edge result. Energy is out of scope.
 
 ## What is here
 
