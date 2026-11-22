@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- `AnchorsWrapper` lost conditions when an anchor bounded one feature more than once. `anchor_exp.features()` has one entry per bound while `names()` has one string per feature, and 1.3.1 paired them position by position, so every feature after the first repeated one was matched to the wrong string and dropped. Names are now matched to features with repeats removed in order, as `anchor_tabular` builds them, and a mismatch raises instead of returning a shorter rule. Introduced in 1.3.1; earlier versions parsed the strings only.
+
 ## 1.3.1 — 2026-11-02
 
 Rules differ from 1.3.0 only where the full path has no background rows: 0 of 6168 explanations per method otherwise (`experiments/results_release/`).

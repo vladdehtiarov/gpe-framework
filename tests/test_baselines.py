@@ -86,6 +86,25 @@ def test_anchors_survive_hard_names_and_small_scales():
     assert non_empty
 
 
+def test_anchors_match_each_name_to_its_feature_when_bounds_repeat():
+    """features() has one entry per bound, names() one per feature: the third condition used to be lost."""
+    pytest.importorskip("anchor")
+    tree, X_tr, X_te, names = rows_for_hard_names()
+    wrapper = AnchorsWrapper(tree, X_tr, feature_names=names, threshold=0.9)
+
+    class Seen:
+        def features(self):
+            return [2, 1, 1, 0, 0, 0]
+
+        def names(self):
+            return ["x(1) > -1.04", "hours per week > -575.63", "capital-gain <= -0.00"]
+
+    x = X_te[2].copy()
+    x[0], x[1], x[2] = -1e-4, 0.0, 0.0
+    conditions = wrapper._parse_anchor_rules(Seen(), x)
+    assert [c.feature_index for c in conditions] == [2, 1, 0]
+
+
 def test_shap_selects_the_features_that_matter():
     """Only feature 2 moves the prediction, so it must come first."""
     pytest.importorskip("shap")

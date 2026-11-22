@@ -150,6 +150,24 @@ class AnchorsWrapper:
             }
         )
     
+    def _features_of_names(self, features) -> List[int]:
+        """
+        The feature of each string in anchor_exp.names(), in order.
+
+        features() keeps one entry per bound, so a feature bounded twice (or by two quartile edges on one side)
+        appears several times, while names() has one string per ordinal feature, at its first appearance
+        (anchor_tabular.add_names_to_exp). Equality conditions get one string each.
+        """
+        out, handled = [], set()
+        for j in map(int, features):
+            equality = j in self.explainer.categorical_names and j not in self.explainer.ordinal_features
+            if not equality:
+                if j in handled:
+                    continue
+                handled.add(j)
+            out.append(j)
+        return out
+
     def _parse_anchor_rules(
         self,
         anchor_exp,
@@ -164,8 +182,11 @@ class AnchorsWrapper:
         string first, so it may contain any characters.
         """
         conditions = []
-        for j, text in zip(anchor_exp.features(), anchor_exp.names()):
-            j = int(j)
+        features = self._features_of_names(anchor_exp.features())
+        names = list(anchor_exp.names())
+        if len(features) != len(names):
+            raise ValueError(f"anchor features {list(anchor_exp.features())} do not match names {names}")
+        for j, text in zip(features, names):
             name = self.feature_names[j]
             before, _, after = text.partition(name)
             if j in self.explainer.categorical_names and j not in self.explainer.ordinal_features:
