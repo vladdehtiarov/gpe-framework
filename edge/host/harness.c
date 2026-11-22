@@ -14,6 +14,12 @@
  *
  * Author: Vladyslav Dehtiarov
  */
+/* clock_gettime and struct timespec are POSIX, hidden by -std=c99 on glibc; on macOS the define would hide
+   clock_gettime_nsec_np instead */
+#ifndef __APPLE__
+#define _POSIX_C_SOURCE 199309L
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

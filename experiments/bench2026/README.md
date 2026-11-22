@@ -77,6 +77,10 @@ k for fixed-size methods is the number of distinct features in GPE's rule for th
 - `pyxai_minimal`: `minimal_sufficient_reason` returns `()` on some instances with several sufficient reasons,
   and PyXAI's own `is_sufficient_reason` rejects that answer. It repeats on the same instance. Seen on macOS 26
   with PyXAI 2.0.1. Such rows have status `error: EmptyReason` and count in `share_failed`.
+- `pyxai_minimal` is minimal in PyXAI's binary literals, one per threshold of the tree, not in features or in
+  the conditions we report. `f2 > 0.796` counts as two literals when the tree also splits at 0.791, so the minimal
+  reason can have more features than `pyxai_sufficient` (1 of 40 instances in `tests/test_bench_engine.py` on
+  Linux). On Linux it answers where macOS returned `()`.
 - Numbers from `final_experiment.py` and the other older scripts belong to the published articles and to
   `gpe-framework` of that time. They are not comparable with this benchmark.
 
