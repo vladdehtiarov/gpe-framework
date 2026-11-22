@@ -7,6 +7,12 @@ Every number in the thesis tables comes from here, by these commands:
 ./experiments/bench2026/run_all.sh     # all stages, resumable; progress in results_bench2026/DONE.txt
 ```
 
+A run takes up to 2.7 GB of memory, so by default `run_all.sh` starts one worker per 2.7 GB after 2 GB for the
+system (5 on 16 GB, 8 on 24 GB); `WORKERS=n` overrides. A worker killed for memory stops the stage with an error, and the stage is retried
+up to three times; finished runs are kept. To split across machines, give each a set of seeds, e.g.
+`SEEDS="0 1 2 3" ./experiments/bench2026/run_all.sh`; such a shard skips report and timing. Copy every `raw/`
+into one folder, then run `report` and, on an idle machine, `timing`.
+
 Stages, each also runnable alone:
 
 ```bash

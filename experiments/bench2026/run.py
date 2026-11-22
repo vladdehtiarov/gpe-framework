@@ -15,7 +15,8 @@ import subprocess
 import time
 import traceback
 import warnings
-from multiprocessing import Pool
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -328,9 +329,16 @@ def main():
     write_environment()
     jobs = [(d, m, s, args.skip_slow) for d in args.datasets for m in args.models for s in args.seeds]
     started = time.time()
-    with Pool(args.workers) as pool:
-        for i, result in enumerate(pool.imap_unordered(run_job, jobs, chunksize=1), 1):
-            print(f"[{i}/{len(jobs)}] {time.time() - started:.0f}s {result}", flush=True)
+    # A worker killed from outside (out of memory) breaks the pool: stop with an error instead of waiting forever
+    # for its job. Finished runs are kept, so running the same command again resumes.
+    try:
+        with ProcessPoolExecutor(args.workers) as pool:
+            futures = [pool.submit(run_job, job) for job in jobs]
+            for i, future in enumerate(as_completed(futures), 1):
+                print(f"[{i}/{len(jobs)}] {time.time() - started:.0f}s {future.result()}", flush=True)
+    except BrokenProcessPool:
+        print("A worker died (out of memory?). Run the same command again to resume.", flush=True)
+        raise SystemExit(3)
 
 
 if __name__ == "__main__":
