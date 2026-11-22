@@ -2,7 +2,7 @@
 
 Code to measure what one explanation of a decision-tree prediction costs on a microcontroller: time, flash, RAM and stack, for GPE and the two methods it is compared with.
 
-**Status.** Nothing in this directory has run on a board yet. Both firmwares compile with the `--demo` header: ESP-IDF v6.1 (`-O2`, warnings as errors) and Pico SDK 2.3.1 with arm-none-eabi-gcc 15.2.1. The C library, the exporter and the collection scripts are verified on the Mac against the Python package (see "What was verified"). The firmware for the ESP32-S3 SuperMini and the Raspberry Pi Pico has **not been compiled**: no ESP-IDF, Pico SDK or cross compiler was installed when it was written. Any number printed by the host tools (`board=host`) is a sanity check of the pipeline and is never an Edge result. Energy is out of scope.
+**Status.** Nothing in this directory has run on a board yet. Both firmwares compile, with the `--demo` header and with the bench2026 credit-risk trees: ESP-IDF v6.1 (`-O2`, warnings as errors) and Pico SDK 2.3.1 with arm-none-eabi-gcc 15.2.1. Flash and static RAM of those builds are in `results/sizes/`. The C library, the exporter and the collection scripts are verified on the Mac against the Python package (see "What was verified"). Any number printed by the host tools (`board=host`) is a sanity check of the pipeline and is never an Edge result. Energy is out of scope.
 
 ## What is here
 
@@ -73,11 +73,27 @@ cd GPE-Framework
     --n-background 500 --n-test 200 --out edge/firmware/generated/gpe_model.h
 ```
 
+For the tree of a bench2026 run, with its data, split, preprocessing and instances, use `--bench <dataset> <model> <seed>` instead of `--dataset`, e.g. `--bench credit-risk DT-6 0`; the results in `results/sizes/` use it.
+
 `<name>` is any name `experiments.datasets.loaders.get_dataset` knows. For another dataset save `X_train`, `y_train`, `X_test` with `np.savez` and pass `--npz file.npz`. Use `--no-simplify` to turn off merging of literals on one feature (it must then match the explainer you compare with).
 
 The command prints the const data each method needs, in bytes, counted from the arrays written. The header also lists every array and its size. `--n-test` sets how many instances the board times; each is called 3 times per method. The plan asks for 1000 or more, which fits flash (1000 instances of 20 features is 80 KB) but lengthens a run.
 
 Optionally check the header on the Mac: `make -C edge/host MODEL_DIR=../firmware/generated harness bench`, then `./edge/host/bench` runs the firmware logic with host hooks and every `ok` must be 1.
+
+### Without installing the toolchains: Docker
+
+Both firmwares build in containers, which is how `results/sizes/` was made:
+
+```bash
+docker run --rm -v "$PWD/edge":/w/edge espressif/idf:v6.1 bash -lc \
+    'cd /w/edge/firmware/esp32s3 && idf.py set-target esp32s3 && idf.py build'
+docker build -t pico-build:2.3.1 -f edge/docker/pico.Dockerfile edge/docker
+docker run --rm -v "$PWD/edge":/w/edge pico-build:2.3.1 bash -c \
+    'cd /w/edge/firmware/pico && cmake -S . -B build -G Ninja && cmake --build build'
+```
+
+The git SHA baked into such a build reads `unknown` (no `.git` inside the container); flash from a native build for the measured runs. `collect sizes` runs in the same containers with `--nm xtensa-esp-elf-nm --size xtensa-esp-elf-size` (after `python3 -m pip install numpy` in the IDF image) or `--nm arm-none-eabi-nm --size arm-none-eabi-size`.
 
 ## 4. Unboxing: identify the boards
 
@@ -175,7 +191,7 @@ The table has, per board and method: median cycles with the interquartile range 
 
 ## What was not verified
 
-- The firmware: not compiled, not flashed. The ESP-IDF and Pico SDK calls (`esp_cpu_get_cycle_count`, `xTaskCreateStaticPinnedToCore`, SysTick registers, `__StackBottom`) were checked only for C syntax against hand-written stubs.
+- The firmware: compiled and linked, never flashed. The ESP-IDF and Pico SDK calls (`esp_cpu_get_cycle_count`, `xTaskCreateStaticPinnedToCore`, SysTick registers, `__StackBottom`) compile against the real SDKs but have not run.
 - Counter wrap handling for SysTick, stack painting and `nm` parsing on real ELF files: tested on the host with synthetic data or not at all.
 - That ESP32-S3 and RP2040 code produces the same results as the host build; it is the same C source, but this was not observed. The `ok` column will show it on the first run.
 - Host timing, available with `./harness time:<method> instances.f32 20` and in the `host` rows, is a sanity check of the pipeline.

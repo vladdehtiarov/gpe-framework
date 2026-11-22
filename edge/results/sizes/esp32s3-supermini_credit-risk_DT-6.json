@@ -1,0 +1,47 @@
+{
+  "methods": {
+    "predict": {
+      "flash_bytes": 1002,
+      "code_bytes": 114,
+      "const_bytes": 888,
+      "ram_static_bytes": 0
+    },
+    "compiled": {
+      "flash_bytes": 1642,
+      "code_bytes": 717,
+      "const_bytes": 925,
+      "ram_static_bytes": 0
+    },
+    "online": {
+      "flash_bytes": 55513,
+      "code_bytes": 1107,
+      "const_bytes": 54406,
+      "ram_static_bytes": 0
+    },
+    "shap": {
+      "flash_bytes": 2938,
+      "code_bytes": 1462,
+      "const_bytes": 1476,
+      "ram_static_bytes": 792
+    },
+    "axp": {
+      "flash_bytes": 2138,
+      "code_bytes": 1250,
+      "const_bytes": 888,
+      "ram_static_bytes": 0
+    }
+  },
+  "excluded": {
+    "test_data_bytes": 44200,
+    "bench_ram_bytes": 11920,
+    "rule_hash_bytes": 282
+  },
+  "board": "esp32s3-supermini",
+  "elf": "edge/firmware/esp32s3/build/gpe_edge_bench.elf",
+  "image": {
+    "text": 115711,
+    "data": 147951,
+    "bss": 504410
+  },
+  "note": "Flash = code and const data of the symbols a method uses; symbol sizes, so code the compiler inlined into another function counts there"
+}

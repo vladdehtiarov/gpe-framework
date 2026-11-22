@@ -384,12 +384,30 @@ def _demo_data(depth_seed: int = 0):
     return train_test_split(X, y, test_size=0.3, random_state=depth_seed)
 
 
+def _bench_run(dataset: str, model_name: str, seed: str, n_background: int, n_test: int):
+    """The model, a background sample and the instances of one bench2026 run, as run.py builds them."""
+    from experiments.bench2026.data import MODELS, Preprocessor, load_table, pick_instances, split
+    seed = int(seed)
+    X, y = load_table(dataset)
+    train, bg, evaluation = split(X, y, seed)
+    pre = Preprocessor().fit(X.iloc[train])
+    X_train, X_bg, X_eval = (pre.transform(X.iloc[idx]) for idx in (train, bg, evaluation))
+    model = MODELS[model_name](seed).fit(X_train, y[train])
+    rows = np.random.default_rng([seed, 2027]).choice(len(X_bg), min(n_background, len(X_bg)), replace=False)
+    picked = pick_instances(model.predict(X_eval), seed)
+    return model, np.asarray(X_bg)[np.sort(rows)], np.asarray(X_eval)[picked][:n_test]
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--demo', action='store_true', help='synthetic data, for checking the toolchain only')
     source.add_argument('--dataset', help='name known to experiments.datasets.loaders.get_dataset')
     source.add_argument('--npz', help='file with X_train, y_train, X_test')
+    source.add_argument('--bench', nargs=3, metavar=('DATASET', 'MODEL', 'SEED'),
+                        help='the tree of one bench2026 run (e.g. credit-risk DT-6 0): same data, split, '
+                             'preprocessing, model and instances; --depth is ignored, the background is drawn '
+                             'from its B split and the test rows are its picked instances')
     parser.add_argument('--depth', type=int, default=6)
     parser.add_argument('--tau', type=float, default=0.95)
     parser.add_argument('--n-background', type=int, default=500)
@@ -401,6 +419,15 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     from sklearn.tree import DecisionTreeClassifier
+    rng = np.random.RandomState(args.seed)
+    if args.bench:
+        model, background, test = _bench_run(*args.bench, n_background=args.n_background, n_test=args.n_test)
+        export = export_header(model, X_background=background, min_precision=args.tau,
+                               simplify=not args.no_simplify, X_test=test, include_shap=not args.no_shap)
+        print(f'wrote {export.write(args.out)}')
+        for method in ('predict', 'compiled', 'online', 'shap', 'axp'):
+            print(f'  {method:<9}{export.bytes_for(method):>9} bytes of const data')
+        return 0
     if args.demo:
         X_train, X_test, y_train, _ = _demo_data(args.seed)
     elif args.npz:
@@ -409,7 +436,6 @@ def main(argv=None) -> int:
     else:
         from experiments.datasets.loaders import get_dataset
         X_train, X_test, y_train, _, _, _ = get_dataset(args.dataset)
-    rng = np.random.RandomState(args.seed)
     model = DecisionTreeClassifier(max_depth=args.depth, random_state=args.seed).fit(X_train, y_train)
     background = X_train[rng.choice(len(X_train), min(args.n_background, len(X_train)), replace=False)]
     test = X_test[:args.n_test]

@@ -1,0 +1,47 @@
+{
+  "methods": {
+    "predict": {
+      "flash_bytes": 1048,
+      "code_bytes": 160,
+      "const_bytes": 888,
+      "ram_static_bytes": 0
+    },
+    "compiled": {
+      "flash_bytes": 1791,
+      "code_bytes": 866,
+      "const_bytes": 925,
+      "ram_static_bytes": 0
+    },
+    "online": {
+      "flash_bytes": 55612,
+      "code_bytes": 1206,
+      "const_bytes": 54406,
+      "ram_static_bytes": 0
+    },
+    "shap": {
+      "flash_bytes": 2998,
+      "code_bytes": 1522,
+      "const_bytes": 1476,
+      "ram_static_bytes": 792
+    },
+    "axp": {
+      "flash_bytes": 2236,
+      "code_bytes": 1348,
+      "const_bytes": 888,
+      "ram_static_bytes": 0
+    }
+  },
+  "excluded": {
+    "test_data_bytes": 44200,
+    "bench_ram_bytes": 3604,
+    "rule_hash_bytes": 460
+  },
+  "board": "rpi-pico-rp2040",
+  "elf": "edge/firmware/pico/build/gpe_edge_bench.elf",
+  "image": {
+    "text": 139804,
+    "data": 0,
+    "bss": 8064
+  },
+  "note": "Flash = code and const data of the symbols a method uses; symbol sizes, so code the compiler inlined into another function counts there"
+}
