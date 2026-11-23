@@ -1,0 +1,1 @@
+{"accuracy": 0.95, "balanced_accuracy": 0.9333896093929859, "roc_auc": 0.9892563886117719, "auprc": 0.982749241965158, "minority_share": 0.3458333333333333, "predicted_minority_share": 0.3125, "gate_passed": true, "dataset": "tic-tac-toe", "model": "RF-25", "seed": 6, "n_features": 27, "n_train": 479, "n_background": 239, "n_eval": 240, "seconds": 482.84776854515076}

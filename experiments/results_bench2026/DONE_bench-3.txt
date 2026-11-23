@@ -1,0 +1,8 @@
+stage: finished, with Lending Club
+note: credit-card-fraud and lending-club case studies run with --skip-slow (no LIME, no Anchors)
+written: Mon Nov 23 09:34:11 UTC 2026
+hours this stage: 1
+commit: 28769d7869dccfd0e744ede11fdf316b7d2a2741
+seeds: 7 8 9
+runs finished: 198 of 660 for all seeds
+runs failed: 0 (see errors/)
