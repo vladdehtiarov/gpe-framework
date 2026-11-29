@@ -37,11 +37,11 @@
     "rule_hash_bytes": 460
   },
   "board": "rpi-pico-rp2040",
-  "elf": "edge/firmware/pico/build/gpe_edge_bench.elf",
+  "elf": "edge/firmware/out/DT-12/pico/gpe_edge_bench.elf",
   "image": {
-    "text": 152556,
+    "text": 152548,
     "data": 0,
-    "bss": 9168
+    "bss": 9172
   },
   "note": "Flash = code and const data of the symbols a method uses; symbol sizes, so code the compiler inlined into another function counts there"
 }

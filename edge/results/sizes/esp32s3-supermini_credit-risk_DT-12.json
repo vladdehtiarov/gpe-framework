@@ -37,7 +37,7 @@
     "rule_hash_bytes": 282
   },
   "board": "esp32s3-supermini",
-  "elf": "edge/firmware/esp32s3/build/gpe_edge_bench.elf",
+  "elf": "edge/firmware/out/DT-12/esp32s3/gpe_edge_bench.elf",
   "image": {
     "text": 115715,
     "data": 160703,

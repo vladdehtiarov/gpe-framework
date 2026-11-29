@@ -1,6 +1,6 @@
 # Flash and static RAM, from the linked firmware (no board)
 
-Built 2026-11-22 without a board, from the symbol tables of the two firmwares. No time, stack or energy here: those need the boards.
+From the symbol tables of the two firmwares. First built 2026-11-22 at `b88a3c9`, before any board; rebuilt 2026-11-29 at `671b9f2`, the images that were flashed and measured (`../README.md`). Every figure in the table below is the same in both builds; of the image totals in the JSON only those of the RP2040 firmware moved, by 8 bytes of text and 4 of bss. "Raspberry Pi Pico" in the table is the RP2040 board described in `../README.md`. Time and stack are in `../README.md`; energy was not measured.
 
 - **Model:** the tree of bench2026 run `credit-risk`, seed 0, DT-6 and DT-12 (same data, split, preprocessing and model as `experiments/bench2026/run.py`). 26 features after preprocessing, 2 classes, `min_precision` 0.95, literal merging on.
 - **Data on the device:** 500 background rows drawn from the run's B split (for `online`), 200 instances from the run's picked instances (test data, excluded below).

@@ -2,7 +2,7 @@
 
 Code to measure what one explanation of a decision-tree prediction costs on a microcontroller: time, flash, RAM and stack, for GPE and the two methods it is compared with.
 
-**Status.** Nothing in this directory has run on a board yet. Both firmwares compile, with the `--demo` header and with the bench2026 credit-risk trees: ESP-IDF v6.1 (`-O2`, warnings as errors) and Pico SDK 2.3.1 with arm-none-eabi-gcc 15.2.1. Flash and static RAM of those builds are in `results/sizes/`. The C library, the exporter and the collection scripts are verified on the Mac against the Python package (see "What was verified"). Any number printed by the host tools (`board=host`) is a sanity check of the pipeline and is never an Edge result. Energy is out of scope.
+**Status.** Both firmwares ran on boards on 2026-11-29: an ESP32-S3 SuperMini and an RP2040 board in the Raspberry Pi Pico layout, with the bench2026 credit-risk trees DT-6 and DT-12, at commit `671b9f2`. Every call of every method returned the value of the Python package. The measurements, the boards as identified and what went wrong on the first attempt are in `results/README.md`. Firmware: ESP-IDF v6.1 (`-O2`, warnings as errors) and Pico SDK 2.3.1 with arm-none-eabi-gcc 15.2.1, built in containers. Any number printed by the host tools (`board=host`) is a sanity check of the pipeline and is never an Edge result. Energy is out of scope.
 
 ## What is here
 
@@ -93,12 +93,12 @@ docker run --rm -v "$PWD/edge":/w/edge pico-build:2.3.1 bash -c \
     'cd /w/edge/firmware/pico && cmake -S . -B build -G Ninja && cmake --build build'
 ```
 
-The git SHA baked into such a build reads `unknown` (no `.git` inside the container); flash from a native build for the measured runs. `collect sizes` runs in the same containers with `--nm xtensa-esp-elf-nm --size xtensa-esp-elf-size` (after `python3 -m pip install numpy` in the IDF image) or `--nm arm-none-eabi-nm --size arm-none-eabi-size`.
+The container has no `.git`, so pass the commit in: add `-e GPE_GIT_SHA=$(git rev-parse --short HEAD)` to both `docker run` commands, with no uncommitted changes to tracked files. Without it the SHA baked into the build reads `unknown`. The measured runs were flashed from such container builds: the ESP32-S3 with `esptool write-flash` and the files and offsets of `build/flasher_args.json`, the RP2040 board by copying the `.uf2` to the `RPI-RP2` drive. `collect sizes` runs in the same containers with `--nm xtensa-esp-elf-nm --size xtensa-esp-elf-size` (after `python3 -m pip install numpy` in the IDF image) or `--nm arm-none-eabi-nm --size arm-none-eabi-size`.
 
 ## 4. Unboxing: identify the boards
 
 - **ESP32-S3 SuperMini.** It is not an Espressif board. Plug it in with a data USB-C cable; `ls /dev/cu.usb*` should show a new `usbmodem` port. Check the chip: `esptool chip-id --port /dev/cu.usbmodemXXXX` (or `esptool.py chip_id` on older versions). Write down the flash size, and whether PSRAM is present; PSRAM is not used. If no port appears, hold BOOT, press RESET, release BOOT, and try again.
-- **Raspberry Pi Pico.** Hold BOOTSEL while plugging the micro-USB cable in; a drive `RPI-RP2` appears. The cable must carry data.
+- **Raspberry Pi Pico.** Hold BOOTSEL while plugging the micro-USB cable in; a drive `RPI-RP2` appears. The cable must carry data. The board measured on 2026-11-29 has a USB Type-C socket, which the Raspberry Pi Pico does not: it is another maker's RP2040 board in the Pico layout, and the results name it so. The firmware and the result files keep the identifier `rpi-pico-rp2040`.
 
 Photograph each board and note the markings: the thesis text has to name the exact boards.
 
@@ -137,7 +137,7 @@ cd ../../..
     --board rpi-pico-rp2040 --out edge/results/rpi-pico-rp2040_sizes.json
 ```
 
-The RP2040 has no DWT cycle counter, so time is read from SysTick on the processor clock (24 bits: a single call can last up to about 134 ms at 125 MHz). The 1 MHz timer runs independently and its reading over each method's loop is stored as `wall_us`, a cross-check of the clock. Code runs from flash through the XIP cache.
+The RP2040 has no DWT cycle counter, so time is read from SysTick on the processor clock. SysTick has 24 bits and reloads every 2^24 cycles, about 134 ms at 125 MHz; its interrupt counts the reloads and the firmware returns a 32-bit count, so a single call can last up to about 34 s. With the 24-bit counter alone, as first flashed, TreeSHAP on the depth-12 tree (174 ms per call) read as 39.5 ms. To flash again without touching the board, open the port at 1200 baud and close it: the Pico SDK USB console reboots into BOOTSEL. The 1 MHz timer runs independently and its reading over each method's loop is stored as `wall_us`, a cross-check of the clock. Code runs from flash through the XIP cache.
 
 If the Pico build fails, two things are likely: the SysTick register names in `hardware/structs/systick.h`, and the linker symbol `__StackBottom` used for stack painting. Both are in `firmware/pico/main.c`.
 
@@ -191,7 +191,7 @@ The table has, per board and method: median cycles with the interquartile range 
 
 ## What was not verified
 
-- The firmware: compiled and linked, never flashed. The ESP-IDF and Pico SDK calls (`esp_cpu_get_cycle_count`, `xTaskCreateStaticPinnedToCore`, SysTick registers, `__StackBottom`) compile against the real SDKs but have not run.
-- Counter wrap handling for SysTick, stack painting and `nm` parsing on real ELF files: tested on the host with synthetic data or not at all.
-- That ESP32-S3 and RP2040 code produces the same results as the host build; it is the same C source, but this was not observed. The `ok` column will show it on the first run.
+- Clock accuracy, beyond the agreement of the cycle counter with the microsecond timer over each method's loop.
+- The stack figure to better than a few hundred bytes: between runs it moved by up to 192 bytes on the ESP32-S3 and up to 276 on the RP2040 board, where `predict` came out between -96 and 80 bytes against the empty call. Interrupt frames land in the painted region. Read it as an upper bound.
+- Trees deeper than 12, other datasets, other boards of the same chips.
 - Host timing, available with `./harness time:<method> instances.f32 20` and in the `host` rows, is a sanity check of the pipeline.

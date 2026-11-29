@@ -337,7 +337,7 @@ def summarize(stems: List[Path], sizes: Dict[str, dict]) -> str:
                    f"tree depth {meta['model_depth']}, {meta['nodes']} nodes, {meta['features']} features, "
                    f"{meta['background']} background rows; git {', '.join(shas)}.")
         out.append('')
-        out.append('| Method | Cycles, median [IQR over runs] | us, median | us, p95 | us, p99 | '
+        out.append('| Method | Cycles, median of all calls [IQR of the run medians] | us, median | us, p95 | us, p99 | '
                    'First call us, median | Flash, KiB | Static RAM, B | Stack above an empty call, B | '
                    'Matches reference, % | Literals, median |')
         out.append('|---|---|---|---|---|---|---|---|---|---|---|')
@@ -391,7 +391,8 @@ def summarize(stems: List[Path], sizes: Dict[str, dict]) -> str:
                        f'{stack_net} | {match} | {lits} |')
         out.append('')
         out.append('Cycles are counter ticks of the first line, net of the empty call except in its own row; '
-                   'percentiles pool all runs. "Matches reference": rule hash equals the Python value; '
+                   'the median and the percentiles pool the calls of all runs, the bracket is the '
+                   'interquartile range of the per-run medians. "Matches reference": rule hash equals the Python value; '
                    'TreeSHAP within 1e-4 of shap. Flash and RAM are symbol sizes of the method plus the tree '
                    'it needs; test vectors and result buffers are not counted. Stack is the painted-stack '
                    'figure minus the same figure for an empty call.')
