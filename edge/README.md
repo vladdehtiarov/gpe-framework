@@ -192,6 +192,6 @@ The table has, per board and method: median cycles with the interquartile range 
 ## What was not verified
 
 - Clock accuracy, beyond the agreement of the cycle counter with the microsecond timer over each method's loop.
-- The stack figure to better than a few hundred bytes: between runs it moved by up to 192 bytes on the ESP32-S3 and up to 276 on the RP2040 board, where `predict` came out between -96 and 80 bytes against the empty call. Interrupt frames land in the painted region. Read it as an upper bound.
+- The stack figure to better than a few hundred bytes: between runs it moved by up to 192 bytes on the ESP32-S3 and up to 276 on the RP2040 board, where `predict` came out between -96 and 80 bytes against the empty call. Interrupt frames land in the painted region. Read it as an estimate good to a few hundred bytes, not as a bound.
 - Trees deeper than 12, other datasets, other boards of the same chips.
 - Host timing, available with `./harness time:<method> instances.f32 20` and in the `host` rows, is a sanity check of the pipeline.

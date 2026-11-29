@@ -7,7 +7,7 @@
  * and Bluetooth are not started. Interrupts stay enabled: the 100 Hz tick and the USB
  * interrupt add rare long samples, which the median ignores and p95 and p99 show.
  *
- * Not built or run on a board when this was written.
+ * First run on a board on 2026-11-29 (edge/results/README.md).
  *
  * Author: Vladyslav Dehtiarov
  */
