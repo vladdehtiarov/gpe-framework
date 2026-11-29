@@ -106,3 +106,8 @@ experiments/.cache/
 
 # Solver scratch files written by PyXAI
 tmp/
+
+# Edge firmware: per-tree build artifacts and the exported model header
+edge/firmware/out/
+edge/firmware/generated/
+edge/firmware/esp32s3/sdkconfig

@@ -8,4 +8,4 @@ CONFIG_COMPILER_OPTIMIZATION_PERF=y
 # PSRAM stays off: the measurement is of flash, cache and internal RAM.
 CONFIG_SPIRAM=n
 # 4 MB flash on the SuperMini.
-CONFIG_ESPTOOLPACKAGE_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
