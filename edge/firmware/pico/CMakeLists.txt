@@ -42,9 +42,10 @@ add_executable(gpe_edge_bench
     ../../c/gpe_axp.c)
 target_include_directories(gpe_edge_bench PRIVATE
     ../common ../../c ../generated ${CMAKE_CURRENT_BINARY_DIR}/info)
-# SysTick is a 24-bit counter; GPE_MAX_DEPTH sizes rules and stacks (16 covers depth <= 16).
+# GPE_MAX_DEPTH sizes rules and stacks (16 covers depth <= 16). The counter is 32 bits wide
+# (SysTick extended by its reload count in main.c), the default of BENCH_COUNTER_MASK.
 target_compile_definitions(gpe_edge_bench PRIVATE
-    GPE_MAX_DEPTH=16 BENCH_COUNTER_MASK=0x00FFFFFFu PICO_STACK_SIZE=0x1000)
+    GPE_MAX_DEPTH=16 PICO_STACK_SIZE=0x1000)
 target_compile_options(gpe_edge_bench PRIVATE -Wall -Wextra)
 target_link_libraries(gpe_edge_bench pico_stdlib)
 # Output over USB; the UART is not used.
