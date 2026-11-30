@@ -20,7 +20,7 @@ from .certified import CertifiedGPE
 from .core import GPEExplainer, as_instance, as_matrix
 from .explanation import Certificate, Condition, Explanation, Rule
 from .novel_methods import GPEInformationTheoretic
-from .tree_utils import get_leaf_paths, representative_instance, simplify_conditions
+from .tree_utils import get_leaf_paths, path_is_reachable, representative_instance, simplify_conditions
 
 _LEAF_DETERMINED = (GPEExplainer, GPEInformationTheoretic, CertifiedGPE)
 
@@ -50,6 +50,7 @@ class CompiledExplanations:
         simultaneous: Whether the certificates hold for all leaves at once
         simplify: Whether the explainer merged repeated bounds of a feature
         feature_names: Feature names of the explainer
+        unreachable_leaves: Leaves that no input reaches; they have no entry
     """
     model: Any
     entries: Dict[int, CompiledEntry] = field(default_factory=dict)
@@ -57,6 +58,7 @@ class CompiledExplanations:
     simultaneous: bool = False
     simplify: bool = True
     feature_names: Optional[List[str]] = None
+    unreachable_leaves: List[int] = field(default_factory=list)
 
     def rule_from_mask(self, leaf: int, mask: Optional[int] = None) -> Rule:
         """
@@ -160,7 +162,9 @@ def compile_explanations(
                       each entry holds on its own, with probability 1 - delta.
 
     Returns:
-        CompiledExplanations table
+        CompiledExplanations table. A leaf that no input reaches gets no entry
+        and is listed in unreachable_leaves; scikit-learn before 1.8 can grow
+        such leaves on data with missing values.
     """
     if type(explainer) not in _LEAF_DETERMINED:
         raise TypeError(
@@ -175,6 +179,8 @@ def compile_explanations(
 
     model = explainer.model
     paths = get_leaf_paths(model, explainer.feature_names)
+    unreachable = sorted(leaf for leaf, path in paths.items() if not path_is_reachable(path))
+    paths = {leaf: path for leaf, path in paths.items() if leaf not in unreachable}
 
     split = {}
     if simultaneous:
@@ -193,6 +199,7 @@ def compile_explanations(
         simultaneous=simultaneous,
         simplify=bool(explainer.simplify),
         feature_names=list(explainer.feature_names) if explainer.feature_names is not None else None,
+        unreachable_leaves=[int(leaf) for leaf in unreachable],
     )
     for leaf, path in paths.items():
         x = representative_instance(model, path)

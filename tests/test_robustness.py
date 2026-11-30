@@ -197,6 +197,14 @@ class TestMissingValues:
             table = compile_explanations(EXPLAINERS[name](tree, X[3000:]))
             arrays = table.to_arrays()
             paths = get_leaf_paths(tree)
+            # scikit-learn before 1.8 grows leaves here that no input reaches
+            assert set(table.entries) | set(table.unreachable_leaves) == set(paths)
+            reached = tree.apply(X)
+            for leaf in table.unreachable_leaves:
+                assert not (reached == leaf).any()
+                assert not Rule(conditions=[c for _, c in paths[leaf]]).evaluate_batch(X).any()
+            for x in X[:300]:
+                assert table.explain(x).rule.evaluate(x)
             for leaf, mask in zip(arrays["leaf_ids"], arrays["masks"]):
                 path, entry = paths[int(leaf)], table.entries[int(leaf)]
                 decoded = conditions_from_mask(path, int(mask))
@@ -209,6 +217,21 @@ class TestMissingValues:
                 full = conditions_from_mask(path, (1 << len(path)) - 1)
                 assert np.array_equal(Rule(full).evaluate_batch(X), tree.apply(X) == leaf)
         assert mixed > 0 and bare_differs > 0
+
+    def test_path_is_reachable(self):
+        from gpe.tree_utils import path_is_reachable
+
+        def path(*literals):
+            return [(i, Condition(0, "f", op, threshold, matches_missing=missing))
+                    for i, (op, threshold, missing) in enumerate(literals)]
+
+        assert path_is_reachable(path((">", 0.3, True), ("<=", 0.5, False)))
+        assert path_is_reachable(path((">", 0.5, True), ("<=", 0.3, True)))  # only NaN, and both accept it
+        assert not path_is_reachable(path((">", 0.5, True), ("<=", 0.3, False)))
+        assert not path_is_reachable(path((">", 0.3, False), (">", np.inf, True)))  # NaN sent away, then NaN only
+        assert path_is_reachable(path(("<=", np.inf, False), (">", 0.3, True)))
+        tight = float(np.float32(0.3))
+        assert not path_is_reachable(path((">", tight, False), ("<=", float(np.nextafter(np.float32(tight), np.float32(1))) - 1e-12, False)))
 
     def test_mask_decoding_without_merging(self, missing):
         from gpe import conditions_from_mask
