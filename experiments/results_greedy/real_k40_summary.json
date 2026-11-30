@@ -1,0 +1,24 @@
+{
+ "real": {
+  "runs": 300,
+  "same": 300,
+  "real_error": 26,
+  "replay_error": 26,
+  "rows_mean": 8106132.77,
+  "seeds": "default_rng([40, 17, 1, rep]), rep = 0..299"
+ },
+ "full_replay": {
+  "reps": 40000,
+  "errors": 2432,
+  "seeds": "default_rng([40, 17, 2, rep]), natural order of literals"
+ },
+ "full_replay_path_order": {
+  "reps": 15000,
+  "errors": 881,
+  "note": "same counts as the first 15000 of full_replay, literals ordered as on the path of the fitted tree"
+ },
+ "date": "2026-11-30",
+ "python": "3.12.7",
+ "sklearn": "1.9.1",
+ "numpy": "2.5.4"
+}

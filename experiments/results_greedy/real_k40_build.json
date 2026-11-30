@@ -1,0 +1,16 @@
+{
+ "k": 40,
+ "a": 17,
+ "alpha": 6.097560975609757e-05,
+ "cells": 3145711,
+ "train_rows": 6160402,
+ "nodes": 1883,
+ "leaves": 942,
+ "depth": 41,
+ "path_literals": 40,
+ "fit_seconds": 11.2,
+ "expected_rows": 8106190.393326147,
+ "precision_with_b_max": 0.949999,
+ "precision_with_b_min": 0.9499989999999998,
+ "n_cells_a": 131072
+}
