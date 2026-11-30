@@ -70,6 +70,14 @@ class TestSimplifyByBruteForce:
             same, kept = self.same_rows(conditions)
             assert same, (conditions, kept)
 
+    @pytest.mark.parametrize("loose, tight", [(True, False), (False, True), (True, True), (False, False)])
+    def test_missing_value_passes_only_if_every_source_accepts_it(self, loose, tight):
+        """Two nodes on one feature in one direction may route NaN differently: the tightest bound alone is not enough."""
+        sources = [Condition(0, "x", "<=", 1.0, matches_missing=loose), Condition(0, "x", "<=", 0.0, matches_missing=tight)]
+        same, kept = self.same_rows(sources)
+        assert same and len(kept) == 1
+        assert kept[0].threshold == 0.0 and kept[0].matches_missing == (loose and tight)
+
     def test_membership_condition_is_kept(self):
         conditions = [Condition(0, "x", "in", [0.0, 1.0]), Condition(0, "x", ">", -1.0)]
         same, kept = self.same_rows(conditions)
@@ -94,6 +102,32 @@ class TestPathRouting:
         for i, x in enumerate(X[:400]):
             assert tree_utils._path_nodes(tree, x)[-1] == leaves[i]
             assert get_decision_path(tree, x).evaluate(x)
+
+    @pytest.mark.parametrize("seed", range(5))
+    def test_merged_path_selects_the_leaf_when_nodes_route_missing_differently(self, seed):
+        if not hasattr(DecisionTreeClassifier(max_depth=1).fit([[0.0], [1.0]], [0, 1]).tree_, "missing_go_to_left"):
+            pytest.skip("scikit-learn without missing value support in trees")
+        rng = np.random.default_rng(seed)
+        X = rng.normal(size=(3000, 3))
+        y = ((X[:, 0] > 0) ^ (X[:, 1] > 0.3)).astype(int)
+        missing = rng.random(X.shape) < 0.25
+        y = np.where(missing[:, 0], rng.integers(0, 2, len(y)), y)
+        X[missing] = np.nan
+        tree = DecisionTreeClassifier(max_depth=10, random_state=seed).fit(X, y)
+        tree_, leaves, mixed = tree.tree_, tree.apply(X), 0
+        for leaf in np.unique(leaves):
+            x = X[np.argmax(leaves == leaf)]
+            nodes = tree_utils._path_nodes(tree, x)
+            accepts = {}
+            for parent, child in zip(nodes, nodes[1:]):
+                left = child == tree_.children_left[parent]
+                accepts.setdefault((tree_.feature[parent], left), set()).add(bool(tree_.missing_go_to_left[parent]) == left)
+            mixed += any(len(v) == 2 for v in accepts.values())
+            path = get_decision_path(tree, x).conditions
+            merged = simplify_conditions(path)
+            assert len(merged) <= len(path)
+            assert np.array_equal(Rule(conditions=merged).evaluate_batch(X), leaves == leaf)
+        assert mixed > 0  # the case under test does occur in these trees
 
     def test_each_step_follows_a_child(self):
         X, y = data()
