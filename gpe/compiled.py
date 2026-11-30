@@ -11,7 +11,7 @@ Author: Vladyslav Dehtiarov
 
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional
 
 import numpy as np
@@ -20,7 +20,7 @@ from .certified import CertifiedGPE
 from .core import GPEExplainer, as_instance, as_matrix
 from .explanation import Certificate, Condition, Explanation, Rule
 from .novel_methods import GPEInformationTheoretic
-from .tree_utils import get_leaf_paths, representative_instance, simplify_conditions
+from .tree_utils import get_leaf_paths, path_is_reachable, representative_instance, simplify_conditions
 
 _LEAF_DETERMINED = (GPEExplainer, GPEInformationTheoretic, CertifiedGPE)
 
@@ -48,11 +48,33 @@ class CompiledExplanations:
         entries: Leaf node ID -> CompiledEntry
         method: Name of the method that produced the rules
         simultaneous: Whether the certificates hold for all leaves at once
+        simplify: Whether the explainer merged repeated bounds of a feature
+        feature_names: Feature names of the explainer
+        unreachable_leaves: Leaves that no input reaches; they have no entry
     """
     model: Any
     entries: Dict[int, CompiledEntry] = field(default_factory=dict)
     method: str = "GPE"
     simultaneous: bool = False
+    simplify: bool = True
+    feature_names: Optional[List[str]] = None
+    unreachable_leaves: List[int] = field(default_factory=list)
+
+    def rule_from_mask(self, leaf: int, mask: Optional[int] = None) -> Rule:
+        """
+        Rebuild the rule of a leaf from its bit mask and the tree alone.
+
+        Args:
+            leaf: Leaf node ID
+            mask: Bit mask as in to_arrays(); the stored one by default
+
+        Returns:
+            The rule: the conditions of the stored entry, in depth order
+        """
+        entry = self.entries[int(leaf)]
+        path = get_leaf_paths(self.model, self.feature_names)[int(leaf)]
+        conditions = conditions_from_mask(path, entry.mask if mask is None else int(mask), self.simplify)
+        return Rule(conditions=conditions, prediction=entry.prediction)
 
     def explain(self, x: np.ndarray) -> Explanation:
         """Look up the explanation of an instance."""
@@ -91,7 +113,9 @@ class CompiledExplanations:
         Returns:
             Arrays sorted by leaf ID: leaf_ids, masks (uint64), and calibration
             counts K and n (uint32, zero without a certificate). A set bit d in a
-            mask keeps the literal at depth d of that leaf's path.
+            mask keeps the literal at depth d of that leaf's path; decode it with
+            conditions_from_mask, which also restores how merged literals treat
+            missing values.
         """
         leaf_ids = np.array(sorted(self.entries), dtype=np.int64)
         depth = max((self.entries[int(leaf)].depth for leaf in leaf_ids), default=0)
@@ -138,7 +162,9 @@ def compile_explanations(
                       each entry holds on its own, with probability 1 - delta.
 
     Returns:
-        CompiledExplanations table
+        CompiledExplanations table. A leaf that no input reaches gets no entry
+        and is listed in unreachable_leaves; scikit-learn before 1.8 can grow
+        such leaves on data with missing values.
     """
     if type(explainer) not in _LEAF_DETERMINED:
         raise TypeError(
@@ -153,6 +179,8 @@ def compile_explanations(
 
     model = explainer.model
     paths = get_leaf_paths(model, explainer.feature_names)
+    unreachable = sorted(leaf for leaf, path in paths.items() if not path_is_reachable(path))
+    paths = {leaf: path for leaf, path in paths.items() if leaf not in unreachable}
 
     split = {}
     if simultaneous:
@@ -166,7 +194,13 @@ def compile_explanations(
             'n_classes': len(model.classes_),
         }
 
-    table = CompiledExplanations(model=model, simultaneous=simultaneous)
+    table = CompiledExplanations(
+        model=model,
+        simultaneous=simultaneous,
+        simplify=bool(explainer.simplify),
+        feature_names=list(explainer.feature_names) if explainer.feature_names is not None else None,
+        unreachable_leaves=[int(leaf) for leaf in unreachable],
+    )
     for leaf, path in paths.items():
         x = representative_instance(model, path)
         if int(model.apply(x.reshape(1, -1))[0]) != leaf:
@@ -204,3 +238,42 @@ def _literal_mask(path, conditions: List[Condition]) -> int:
         else:
             raise RuntimeError(f"Literal {cond!r} is not on the path")
     return mask
+
+
+def conditions_from_mask(path, mask: int, simplify: bool = True) -> List[Condition]:
+    """
+    Decode a bit mask into the conditions of a rule.
+
+    Bit d keeps the literal at depth d of the path. With simplify, that literal
+    stands for all bounds of its feature in its direction on the path: the kept
+    one is the tightest, and it accepts a missing value only if every one of them
+    does. Taking the literal as it is would let through missing values that an
+    earlier node of the path sends elsewhere.
+
+    Args:
+        path: Literals of a leaf as get_leaf_paths returns them
+        mask: Bit mask of the kept literals
+        simplify: Whether the rule was built from merged literals
+
+    Returns:
+        Conditions in depth order
+    """
+    literals = [literal for _, literal in path]
+    if mask >> len(literals):
+        raise ValueError(f"Mask {mask} has bits beyond the depth {len(literals)} of the path")
+
+    def group(cond: Condition):
+        direction = 'lower' if cond.operator in ('>', '>=') else 'upper' if cond.operator in ('<', '<=') else None
+        return cond.feature_index, cond.float32_input, direction
+
+    conditions = []
+    for depth, literal in enumerate(literals):
+        if not mask >> depth & 1:
+            continue
+        key = group(literal)
+        if simplify and key[2] is not None:
+            missing = all(other.matches_missing for other in literals if group(other) == key)
+            if missing != literal.matches_missing:
+                literal = replace(literal, matches_missing=missing)
+        conditions.append(literal)
+    return conditions

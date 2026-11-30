@@ -186,20 +186,53 @@ def representative_instance(tree, path: List[Tuple[int, Condition]]) -> np.ndarr
     
     x = np.zeros(tree.tree_.n_features, dtype=np.float64)
     for j in set(lows) | set(highs):
-        low, high = lows.get(j, -np.inf), highs.get(j, np.inf)
-        if np.isfinite(high):
-            value = np.float32(high)
-            if float(value) > high:
-                value = np.nextafter(value, np.float32(-np.inf))
-        elif np.isfinite(low):
-            value = np.float32(low)
-            if float(value) <= low:
-                value = np.nextafter(value, np.float32(np.inf))
-        else:
-            value = np.float32(0.0)
-        fits = low < float(value) <= high and np.isfinite(value)
-        x[j] = float(value) if fits else np.nan
+        value = _value_between(lows.get(j, -np.inf), highs.get(j, np.inf))
+        x[j] = np.nan if value is None else value
     return x
+
+
+def _value_between(low: float, high: float) -> Optional[float]:
+    """A finite float32 value v with low < v <= high, or None when there is none."""
+    if np.isfinite(high):
+        value = np.float32(high)
+        if float(value) > high:
+            value = np.nextafter(value, np.float32(-np.inf))
+    elif np.isfinite(low):
+        value = np.float32(low)
+        if float(value) <= low:
+            value = np.nextafter(value, np.float32(np.inf))
+    else:
+        value = np.float32(0.0)
+    fits = low < float(value) <= high and np.isfinite(value)
+    return float(value) if fits else None
+
+
+def path_is_reachable(path: List[Tuple[int, Condition]]) -> bool:
+    """
+    Whether any input satisfies every literal of a path.
+    
+    A feature can be satisfied by a number between its bounds or, when all its
+    literals accept a missing value, by NaN. scikit-learn before 1.8 can grow a
+    tree on data with missing values that has leaves no input reaches: a node
+    sends NaN one way and a deeper node of the same branch keeps only NaN.
+    
+    Args:
+        path: Literals of one leaf, as returned by get_leaf_paths
+        
+    Returns:
+        False when the region of the path is empty
+    """
+    by_feature: Dict[int, List[Condition]] = {}
+    for _, literal in path:
+        by_feature.setdefault(literal.feature_index, []).append(literal)
+    for literals in by_feature.values():
+        if all(literal.matches_missing for literal in literals):
+            continue
+        low = max((c.threshold for c in literals if c.operator == '>'), default=-np.inf)
+        high = min((c.threshold for c in literals if c.operator != '>'), default=np.inf)
+        if _value_between(low, high) is None:
+            return False
+    return True
 
 
 def literal_importance(tree, node_id: int) -> float:

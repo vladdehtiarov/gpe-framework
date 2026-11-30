@@ -353,6 +353,7 @@ class CertifiedGPE(GPEExplainer):
             base_rate_upper=upper,
             lift_lower_bound=None if upper is None else float(bound) - upper,
             meets_lift=None if upper is None else bool(float(bound) - upper >= self.min_lift),
+            confidence_bound_valid=trivial or (self.interval != 'wilson' and self.alpha_scheme != 'chain'),
         )
         precision = K / n if n else float('nan')
         return Explanation(

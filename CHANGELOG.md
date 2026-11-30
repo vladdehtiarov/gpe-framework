@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.2 — 2026-11-30
+
+Rules, counts and bounds are computed as in 1.3.1. What changed is what a certificate says about its bound and how a rule is read back from a bit mask.
+
+### Added
+- `Certificate.confidence_bound_valid`: whether `lower_bound` is a lower confidence bound of level `1 - delta`. It is `False` for `alpha_scheme='chain'` and for `interval='wilson'`, and `True` for the full path. `Certificate.threshold_certified` reads the same as `guarantee`. A certificate stored by an earlier version has no such key and gets the value from its other fields.
+- `conditions_from_mask()` and `CompiledExplanations.rule_from_mask()` rebuild the rule of a leaf from its bit mask and the tree.
+
+### Fixed
+- **Certificate of the chain scheme.** Fixed-sequence testing certifies the event `precision >= min_precision` for the threshold chosen in advance. The certificate reported the statistic of the last passed test in `lower_bound`, which the documentation called a lower confidence bound, with `guarantee=True`. That statistic is not a confidence bound: it must not be compared with another threshold. `guarantee` keeps its meaning, the threshold is certified, and `confidence_bound_valid=False` now says that the number is not a bound. No rule or number changes.
+- **Rules read back from masks.** A set bit keeps the literal at that depth of the path, but with merged literals the kept one stands for all bounds of its feature on the path and accepts a missing value only if every one of them does. Taking the literal of the path as it is lets through rows with missing values that an earlier node sends elsewhere. The masks and the stored rules were right; the documentation of `to_arrays()` suggested the bare decoding. Use `conditions_from_mask()`.
+- **Leaves that no input reaches.** `compile_explanations` raised `RuntimeError` on a tree with such a leaf. scikit-learn 1.4 to 1.7 can grow them on data with missing values: a node sends NaN one way, and a deeper node of the same branch keeps only NaN. These leaves now get no entry and are listed in `CompiledExplanations.unreachable_leaves`; with `simultaneous=True` they take no share of the budget. `path_is_reachable()` in `gpe.tree_utils` tells them apart.
+- `AnchorsWrapper` lost conditions when an anchor bounded one feature more than once. `anchor_exp.features()` has one entry per bound while `names()` has one string per feature, and 1.3.1 paired them position by position, so every feature after the first repeated one was matched to the wrong string and dropped. Names are now matched to features with repeats removed in order, as `anchor_tabular` builds them, and a mismatch raises instead of returning a shorter rule. Introduced in 1.3.1; earlier versions parsed the strings only.
+
 ## 1.3.1 — 2026-11-02
 
 Rules differ from 1.3.0 only where the full path has no background rows: 0 of 6168 explanations per method otherwise (`experiments/results_release/`).
