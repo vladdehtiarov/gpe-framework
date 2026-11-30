@@ -19,11 +19,12 @@ from gpe import (
     GPEInformationTheoretic,
     GPEOptimal,
     compile_explanations,
+    conditions_from_mask,
     lower_bound,
     min_coverage,
 )
 from gpe.certified import _superset_sum, clopper_pearson_upper
-from gpe.explanation import Explanation, Rule
+from gpe.explanation import Certificate, Explanation, Rule
 from gpe.tree_utils import get_decision_path, get_leaf_paths, simplify_conditions
 
 TAU = 0.95
@@ -39,6 +40,13 @@ def data():
     X_cal, X_te, _, _ = train_test_split(X_rest, y_rest, test_size=0.1, random_state=0)
     tree = DecisionTreeClassifier(max_depth=7, random_state=0).fit(X_tr, y_tr)
     return tree, X_tr, X_cal, X_te
+
+
+def same_conditions(a, b):
+    """The same conditions, whatever their order."""
+    def key(c):
+        return c.feature_index, c.operator, c.threshold, c.matches_missing, c.float32_input
+    return sorted(map(key, a)) == sorted(map(key, b)) and all(x in b for x in a)
 
 
 def counts(rule, X_cal, pred, c):
@@ -248,6 +256,47 @@ class TestSearch:
                 kept = sorted(order[removed:])
                 assert [conditions[i] for i in kept] == exp.rule.conditions
         assert shorter > 0
+
+    def test_chain_certifies_the_threshold_but_not_a_confidence_bound(self, data):
+        """The statistic of the last passed test is not a lower confidence bound."""
+        tree, _, X_cal, X_te = data
+        explainer = CertifiedGPE(tree, X_cal, alpha_scheme="chain")
+        shorter = 0
+        for x in X_te[:100]:
+            cert = explainer.explain(x).certificate
+            assert cert.guarantee and cert.threshold_certified
+            assert cert.confidence_bound_valid == cert.trivial
+            shorter += not cert.trivial
+        assert shorter > 0
+
+    @pytest.mark.parametrize("scheme", ["uniform", "layered"])
+    def test_simultaneous_schemes_give_a_confidence_bound(self, data, scheme):
+        tree, _, X_cal, X_te = data
+        explainer = CertifiedGPE(tree, X_cal, alpha_scheme=scheme)
+        for x in X_te[:50]:
+            cert = explainer.explain(x).certificate
+            assert cert.guarantee and cert.threshold_certified and cert.confidence_bound_valid
+
+    def test_wilson_certifies_nothing(self, data):
+        tree, _, X_cal, X_te = data
+        explainer = CertifiedGPE(tree, X_cal, interval="wilson")
+        shorter = 0
+        for x in X_te[:50]:
+            cert = explainer.explain(x).certificate
+            assert not cert.guarantee and not cert.threshold_certified
+            assert cert.confidence_bound_valid == cert.trivial
+            shorter += not cert.trivial
+        assert shorter > 0
+
+    @pytest.mark.parametrize("scheme", ["uniform", "chain"])
+    def test_certificate_stored_before_the_flag_reads_the_same(self, data, scheme):
+        tree, _, X_cal, X_te = data
+        explainer = CertifiedGPE(tree, X_cal, alpha_scheme=scheme)
+        for x in X_te[:30]:
+            cert = explainer.explain(x).certificate
+            stored = cert.to_dict()
+            assert stored.pop("confidence_bound_valid") == cert.confidence_bound_valid
+            assert Certificate.from_dict(stored) == cert
 
     def test_chain_uses_fewer_rows_than_uniform(self):
         assert lower_bound(59, 59, DELTA) >= TAU
@@ -604,10 +653,24 @@ class TestCompile:
         table = compile_explanations(CertifiedGPE(tree, X_cal))
         arrays = table.to_arrays()
         paths = get_leaf_paths(tree)
+        merged = 0
         for leaf, mask in zip(arrays['leaf_ids'], arrays['masks']):
-            literals = [lit for d, (_, lit) in enumerate(paths[int(leaf)]) if int(mask) >> d & 1]
-            decoded = Rule(literals).evaluate_batch(X_cal)
-            assert (decoded == table.entries[int(leaf)].rule.evaluate_batch(X_cal)).all()
+            path = paths[int(leaf)]
+            entry = table.entries[int(leaf)]
+            assert same_conditions(conditions_from_mask(path, int(mask)), entry.rule.conditions)
+            assert same_conditions(table.rule_from_mask(leaf).conditions, entry.rule.conditions)
+            assert table.rule_from_mask(leaf).prediction == entry.prediction
+            literals = [literal for _, literal in path]
+            merged += len(simplify_conditions(literals)) < len(literals)
+            full = conditions_from_mask(path, (1 << len(path)) - 1)
+            assert (Rule(full).evaluate_batch(X_cal) == Rule(literals).evaluate_batch(X_cal)).all()
+        assert merged > 0  # paths with repeated bounds of one feature are covered
+
+    def test_mask_beyond_the_path_is_rejected(self, data):
+        tree, _, X_cal, _ = data
+        leaf, path = next(iter(get_leaf_paths(tree).items()))
+        with pytest.raises(ValueError):
+            conditions_from_mask(path, 1 << len(path))
 
     def test_storage(self, data):
         tree, _, X_cal, _ = data

@@ -314,7 +314,9 @@ class Certificate:
         K: Calibration rows in the rule region that the model assigns to the class
         n: Calibration rows in the rule region
         lower_bound: Lower confidence bound on the rule's population precision.
-            1.0 for the full path, whose region lies inside one leaf.
+            1.0 for the full path, whose region lies inside one leaf. With
+            alpha_scheme='chain' it is only the statistic of the last passed test:
+            see confidence_bound_valid.
         alpha: Level of the bound; None for the full path, which needs no test
         delta: Total error budget
         min_precision: Target precision tau
@@ -323,12 +325,22 @@ class Certificate:
         search: 'exact', 'greedy', 'chain' or 'none'
         family_size: Number of hypotheses on this path (alpha shows the level used)
         trivial: True when the rule is the full path
-        guarantee: False for 'wilson', whose coverage holds only asymptotically
+        guarantee: The threshold is certified: with probability at least 1 - delta
+            over the calibration set the precision of the returned rule is at least
+            min_precision. False for 'wilson', whose coverage holds only asymptotically.
         base_rate: Share of calibration rows the model assigns to the class
         min_lift: Required additive lift gamma, if any
         base_rate_upper: Upper confidence bound on the class share (lift mode)
         lift_lower_bound: lower_bound - base_rate_upper (lift mode)
         meets_lift: Whether lift_lower_bound >= min_lift (lift mode)
+        confidence_bound_valid: lower_bound is a lower confidence bound of level
+            1 - delta, valid whatever threshold it is compared with. False for
+            'chain': fixed-sequence testing certifies the event
+            precision >= min_precision for the threshold fixed in advance, and the
+            statistic of its last passed test is not a confidence bound. False for
+            'wilson'. True for the full path, whose precision is exactly 1.
+            Left as None, it is derived from the other fields, which is how
+            certificates stored before 1.3.2 are read.
     """
     K: int
     n: int
@@ -347,6 +359,18 @@ class Certificate:
     base_rate_upper: Optional[float] = None
     lift_lower_bound: Optional[float] = None
     meets_lift: Optional[bool] = None
+    confidence_bound_valid: Optional[bool] = None
+    
+    def __post_init__(self):
+        if self.confidence_bound_valid is None:
+            self.confidence_bound_valid = bool(
+                self.trivial or (self.guarantee and self.alpha_scheme != 'chain')
+            )
+    
+    @property
+    def threshold_certified(self) -> bool:
+        """Whether precision >= min_precision is certified at level 1 - delta (same as guarantee)."""
+        return self.guarantee
     
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for serialization."""

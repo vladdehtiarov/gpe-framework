@@ -45,7 +45,7 @@ Email: vvdehtiarov@gmail.com
 License: MIT
 """
 
-__version__ = "1.3.1"
+__version__ = "1.3.2"
 __author__ = "Vladyslav Dehtiarov"
 __email__ = "vvdehtiarov@gmail.com"
 __license__ = "MIT"
@@ -55,7 +55,7 @@ from .core import GPEExplainer
 
 # Certified explanations and leaf tables
 from .certified import CertifiedGPE, lower_bound, min_coverage
-from .compiled import CompiledExplanations, compile_explanations
+from .compiled import CompiledExplanations, compile_explanations, conditions_from_mask
 
 # Variants
 from .variants import (
@@ -118,6 +118,7 @@ __all__ = [
     "Certificate",
     "CompiledExplanations",
     "compile_explanations",
+    "conditions_from_mask",
     "lower_bound",
     "min_coverage",
     

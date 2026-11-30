@@ -88,6 +88,13 @@ EXPLAINERS = {
 }
 
 
+def same_conditions(a, b):
+    """The same conditions, whatever their order."""
+    def key(c):
+        return c.feature_index, c.operator, c.threshold, c.matches_missing, c.float32_input
+    return sorted(map(key, a)) == sorted(map(key, b)) and all(x in b for x in a)
+
+
 def rows_with_missing(X, count):
     return X[np.isnan(X).any(axis=1)][:count]
 
@@ -168,6 +175,52 @@ class TestMissingValues:
             online, compiled = explainer.explain(x), table.explain(x)
             assert compiled.rule.conditions == online.rule.conditions
             assert compiled.rule.evaluate(x)
+
+    @pytest.mark.parametrize("name", ["core", "certified"])
+    def test_masks_decode_to_rules_after_merging_with_missing_values(self, name):
+        """
+        A kept literal stands for all bounds of its feature on the path, and nodes on one path can route
+        NaN differently. Decoding the bit as the bare literal lets through rows the rule rejects.
+        """
+        from gpe import conditions_from_mask
+        from gpe.tree_utils import get_leaf_paths
+
+        mixed = bare_differs = 0
+        for seed in range(3):
+            rng = np.random.default_rng(seed)
+            X = rng.normal(size=(6000, 3))
+            y = ((X[:, 0] > 0) ^ (X[:, 1] > 0.3)).astype(int)
+            holes = rng.random(X.shape) < 0.25
+            y = np.where(holes[:, 0], rng.integers(0, 2, len(y)), y)
+            X[holes] = np.nan
+            tree = DecisionTreeClassifier(max_depth=10, random_state=seed).fit(X[:3000], y[:3000])
+            table = compile_explanations(EXPLAINERS[name](tree, X[3000:]))
+            arrays = table.to_arrays()
+            paths = get_leaf_paths(tree)
+            for leaf, mask in zip(arrays["leaf_ids"], arrays["masks"]):
+                path, entry = paths[int(leaf)], table.entries[int(leaf)]
+                decoded = conditions_from_mask(path, int(mask))
+                assert same_conditions(decoded, entry.rule.conditions)
+                assert same_conditions(table.rule_from_mask(leaf).conditions, entry.rule.conditions)
+                bare = [literal for depth, (_, literal) in enumerate(path) if int(mask) >> depth & 1]
+                mixed += decoded != bare
+                bare_differs += not np.array_equal(Rule(bare).evaluate_batch(X), entry.rule.evaluate_batch(X))
+                # every bit set: the merged path, which selects exactly the leaf
+                full = conditions_from_mask(path, (1 << len(path)) - 1)
+                assert np.array_equal(Rule(full).evaluate_batch(X), tree.apply(X) == leaf)
+        assert mixed > 0 and bare_differs > 0
+
+    def test_mask_decoding_without_merging(self, missing):
+        from gpe import conditions_from_mask
+        from gpe.tree_utils import get_leaf_paths
+
+        tree, X_tr, _ = missing
+        table = compile_explanations(GPEExplainer(tree, X_train=X_tr, min_precision=TAU, simplify=False))
+        assert table.simplify is False
+        paths = get_leaf_paths(tree)
+        for leaf, entry in table.entries.items():
+            assert same_conditions(conditions_from_mask(paths[leaf], entry.mask, simplify=False), entry.rule.conditions)
+            assert same_conditions(table.rule_from_mask(leaf).conditions, entry.rule.conditions)
 
     def test_representative_reaches_each_leaf(self, missing):
         tree, _, _ = missing

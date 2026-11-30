@@ -200,6 +200,7 @@ What it does not cover:
 - It holds for one explanation at a time. For the whole tree at once use `compile_explanations(explainer, simultaneous=True)`.
 - It is conservative and needs data. A rule with no errors needs `min_coverage(k)` calibration rows: 194 at `k=10`, `tau=0.95`, `delta=0.05`. When nothing can be certified, the full path is returned with `cert.trivial=True`; its precision is exactly 1 because its region lies inside one leaf.
 - `interval='wilson'` has no finite-sample coverage, and its certificates carry `guarantee=False`.
+- `alpha_scheme='chain'` certifies the event `precision >= min_precision` for the threshold fixed in advance, and nothing more. `cert.lower_bound` is then the statistic of the last passed test, not a confidence bound, and `cert.confidence_bound_valid` is `False`. Do not compare it with another threshold.
 - With imbalanced classes, high precision can just mean the base rate. Use `min_lift` to require the rule to beat it.
 
 ## 📦 Compiled Explanations
@@ -213,7 +214,10 @@ table = compile_explanations(explainer)
 explanation = table.explain(x)
 arrays = table.to_arrays()     # leaf_ids, bit masks over the path, K, n
 print(table.storage_bytes())   # size on top of the tree itself
+rule = table.rule_from_mask(leaf)   # the rule back from the mask and the tree
 ```
+
+A set bit keeps the literal at that depth of the path. When the path bounds a feature more than once, the kept literal stands for all of those bounds, so it accepts a missing value only if each of them does; `conditions_from_mask(path, mask)` applies this rule.
 
 ## 🔬 Method Properties
 
