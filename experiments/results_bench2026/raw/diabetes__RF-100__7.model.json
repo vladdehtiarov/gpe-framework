@@ -1,0 +1,1 @@
+{"accuracy": 0.71875, "balanced_accuracy": 0.6662686567164179, "roc_auc": 0.8247164179104478, "auprc": 0.6665649063920415, "minority_share": 0.3489583333333333, "predicted_minority_share": 0.2760416666666667, "gate_passed": true, "dataset": "diabetes", "model": "RF-100", "seed": 7, "n_features": 8, "n_train": 384, "n_background": 192, "n_eval": 192, "seconds": 298.1229999065399}

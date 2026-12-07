@@ -1,0 +1,11 @@
+# Console on the native USB port of the SuperMini (USB Serial/JTAG): /dev/cu.usbmodem* on the Mac.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+# 240 MHz, fixed: no frequency scaling, no light sleep.
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_PM_ENABLE=n
+# -O2, as in main/CMakeLists.txt.
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+# PSRAM stays off: the measurement is of flash, cache and internal RAM.
+CONFIG_SPIRAM=n
+# 4 MB flash on the SuperMini.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y

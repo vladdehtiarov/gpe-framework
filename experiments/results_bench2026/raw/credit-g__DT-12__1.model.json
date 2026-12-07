@@ -1,0 +1,1 @@
+{"accuracy": 0.716, "balanced_accuracy": 0.6752380952380952, "roc_auc": 0.6688761904761905, "auprc": 0.414379321914941, "minority_share": 0.3, "predicted_minority_share": 0.328, "gate_passed": true, "dataset": "credit-g", "model": "DT-12", "seed": 1, "n_features": 61, "n_train": 500, "n_background": 250, "n_eval": 250, "leaves": 94, "depth": 12, "seconds": 1329.4261841773987}

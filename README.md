@@ -13,7 +13,7 @@ The search is a standard greedy deletion, also used by LmPAXp (Izza et al.) and 
 
 ## 📊 Benchmark Results
 
-The current benchmark and its results will be published here once it is complete.
+The current benchmark, its protocol, known limits and commands are in [`experiments/bench2026/`](experiments/bench2026/README.md). Results will be listed here once that run is published.
 
 Numbers in articles published before 2026-11 (4.4 ms, 1.4 conditions, 99.4%) came from an earlier protocol, with in-sample precision and two degenerate datasets. They should not be cited as the performance of this package.
 

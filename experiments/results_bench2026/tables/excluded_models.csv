@@ -1,0 +1,5 @@
+dataset,model,seed,balanced_accuracy,predicted_minority_share,minority_share
+compas,DT-12,5,0.5991026660859612,0.5208333333333334,0.4706439393939394
+credit-g,DT-12,2,0.5771428571428572,0.332,0.3
+credit-g,DT-12,4,0.5933333333333333,0.336,0.3
+credit-g,DT-6,3,0.5885714285714285,0.436,0.3
