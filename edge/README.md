@@ -2,7 +2,7 @@
 
 Code to measure what one explanation of a decision-tree prediction costs on a microcontroller: time, flash, RAM and stack, for GPE and the two methods it is compared with.
 
-**Status.** Both firmwares ran on boards on 2026-11-29: an ESP32-S3 SuperMini and an RP2040 board in the Raspberry Pi Pico layout, with the bench2026 credit-risk trees DT-6 and DT-12, at commit `671b9f2`. Every call of every method returned the value of the Python package. The measurements, the boards as identified and what went wrong on the first attempt are in `results/README.md`. Firmware: ESP-IDF v6.1 (`-O2`, warnings as errors) and Pico SDK 2.3.1 with arm-none-eabi-gcc 15.2.1, built in containers. Any number printed by the host tools (`board=host`) is a sanity check of the pipeline and is never an Edge result. Energy is out of scope.
+**Status.** Both firmwares ran on boards on 2026-11-29: an ESP32-S3 SuperMini and an RP2040 board in the Raspberry Pi Pico layout, with the bench2026 credit-risk trees DT-6 and DT-12, at commit `671b9f2` (`f216fc9` in this repository, see `../COMMIT_IDS.md`). Every call of every method returned the value of the Python package. The measurements, the boards as identified and what went wrong on the first attempt are in `results/README.md`. Firmware: ESP-IDF v6.1 (`-O2`, warnings as errors) and Pico SDK 2.3.1 with arm-none-eabi-gcc 15.2.1, built in containers. Any number printed by the host tools (`board=host`) is a sanity check of the pipeline and is never an Edge result. Energy is out of scope.
 
 ## What is here
 

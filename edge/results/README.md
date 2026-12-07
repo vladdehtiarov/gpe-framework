@@ -5,7 +5,7 @@ Time, stack and agreement with the Python package for the five methods of `edge/
 ## What ran
 
 - **Trees:** bench2026 run `credit-risk`, seed 0, DT-6 (73 nodes, 37 leaves) and DT-12 (693 nodes, 347 leaves); 26 features after preprocessing, 2 classes, `min_precision` 0.95, literal merging on. Exported with `python -m edge.export_c --bench credit-risk DT-6 0 --n-background 500 --n-test 200` (and `DT-12`): 500 background rows from the run's B split, the run's 200 picked instances.
-- **Firmware:** commit `671b9f2`, built in containers with `GPE_GIT_SHA` passed in: `espressif/idf:v6.1` (ESP-IDF v6.1, xtensa-esp-elf-gcc 15.2.0, `-O2`) and the image of `edge/docker/pico.Dockerfile` (Pico SDK 2.3.1, arm-none-eabi-gcc 15.2.1, `-O2`). On the Mac the host build of the firmware loop gave `ok` = 1 on all 600 calls of every method, both trees, before flashing.
+- **Firmware:** commit `671b9f2` (the id the firmware prints; `f216fc9` in this repository, see `../../COMMIT_IDS.md`), built in containers with `GPE_GIT_SHA` passed in: `espressif/idf:v6.1` (ESP-IDF v6.1, xtensa-esp-elf-gcc 15.2.0, `-O2`) and the image of `edge/docker/pico.Dockerfile` (Pico SDK 2.3.1, arm-none-eabi-gcc 15.2.1, `-O2`). On the Mac the host build of the firmware loop gave `ok` = 1 on all 600 calls of every method, both trees, before flashing.
 - **Per board and tree:** one flash, then `python -m edge.collect capture --runs 5`: five consecutive passes of the benchmark loop without a reset between them. One pass is 200 instances x 3 calls for the empty call and each method, so 3000 calls per method, board and tree.
 - **Host:** MacBook, boards on USB, one at a time.
 

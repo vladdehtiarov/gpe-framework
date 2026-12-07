@@ -109,6 +109,7 @@ class TestFormal:
         assert np.isnan(boxes.uniform_precision([Condition(0, "a", ">", 0.5)], 1, low, high))
 
     def test_lmpaxp_stays_at_tau_and_cannot_drop_more(self, small_tree):
+        pytest.importorskip("pyxai")
         tree, X_tr, _, X_te = small_tree
         methods = TreeMethods(tree, X_tr, X_tr, tree.predict(X_tr))
         low, high = methods.range_low, methods.range_high
@@ -136,6 +137,7 @@ class TestFormal:
 
 class TestAblationAndWilson:
     def test_feature_unit_stays_at_tau_on_the_background(self, small_tree):
+        pytest.importorskip("pyxai")
         tree, X_tr, y_tr, X_te = small_tree
         methods = TreeMethods(tree, X_tr, X_tr, y_tr)
         for x in X_te[:50]:
@@ -161,6 +163,7 @@ class TestAblationAndWilson:
             assert boxes.is_minimal(axp(tree, boxes, x, c), c)
 
     def test_wilson_variant_is_between_core_and_certified(self, small_tree):
+        pytest.importorskip("pyxai")
         tree, X_tr, y_tr, X_te = small_tree
         methods = TreeMethods(tree, X_tr, X_tr, y_tr)
         lengths = dict(core=0, wilson=0, certified=0)

@@ -257,6 +257,7 @@ class TestDifferential:
 
     def test_the_embedded_test_vectors_pass_on_the_host_build_of_the_firmware(self, scenario, tmp_path):
         """firmware/common/bench.c, with host hooks: every method reproduces the stored reference."""
+        pytest.importorskip("shap")  # the stored reference of the shap method comes from it
         exe = compile_c([str(EDGE / "host" / "bench_host.c"), str(EDGE / "firmware" / "common" / "bench.c"), *LIB],
                         scenario.dir, tmp_path / "bench")
         out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines()
@@ -488,6 +489,7 @@ class TestCollect:
         assert r["excluded"]["test_data_bytes"] == 0x500 and r["excluded"]["bench_ram_bytes"] == 0x960
 
     def test_capture_and_summary_on_the_host_build(self, tmp_path):
+        pytest.importorskip("shap")  # the stored reference of the shap method comes from it
         sc = Scenario("plain", tmp_path / "model")
         exe = compile_c([str(EDGE / "host" / "bench_host.c"), str(EDGE / "firmware" / "common" / "bench.c"), *LIB],
                         sc.dir, tmp_path / "bench")

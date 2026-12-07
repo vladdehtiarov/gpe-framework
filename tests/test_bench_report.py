@@ -111,6 +111,7 @@ class TestComparison:
         assert (table["p"] == 1.0).all()
 
     def test_bayesian_probabilities_sum_to_one_and_follow_the_data(self):
+        pytest.importorskip("baycomp")
         rng = np.random.default_rng(0)
         a = rng.normal(0.9, 0.02, 15)
         p_a, p_rope, p_b = bayesian_pair(a + 0.1, a, rope=0.01)

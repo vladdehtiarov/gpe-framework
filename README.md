@@ -13,7 +13,7 @@ The search is a standard greedy deletion, also used by LmPAXp (Izza et al.) and 
 
 ## 📊 Benchmark Results
 
-The current benchmark, its protocol, known limits and commands are in [`experiments/bench2026/`](experiments/bench2026/README.md). Results will be listed here once that run is published.
+The current benchmark, its protocol, known limits and commands are in [`experiments/bench2026/`](experiments/bench2026/README.md). The raw results of its 660 runs, the timing run and the tables built from them are in [`experiments/results_bench2026/`](experiments/results_bench2026/); the simulation that checks the guarantee is in `experiments/results_e1/`, the counterexamples for greedy search in `experiments/results_greedy/`, the measurements on boards in [`edge/results/`](edge/results/README.md). Result files record commit ids of the development history; [`COMMIT_IDS.md`](COMMIT_IDS.md) maps them to the ids in this repository.
 
 Numbers in articles published before 2026-11 (4.4 ms, 1.4 conditions, 99.4%) came from an earlier protocol, with in-sample precision and two degenerate datasets. They should not be cited as the performance of this package.
 
