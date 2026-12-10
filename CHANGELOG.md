@@ -13,6 +13,7 @@ No change to the package. The declared minimum versions are now tested.
 ### Changed
 - Tests that need a tree or a forest fitted on data with NaN are skipped on scikit-learn older than 1.3 (trees) or 1.4 (forests), which cannot build such a model (`tests/compat.py`). They failed there with "Input contains NaN". The package does not need these versions: it reads `missing_go_to_left` only when it exists.
 - With numpy 1.20, matplotlib 3.4 needs Pillow older than 10.3 for plotting.
+- `publish.yml` runs the whole test workflow first (`tests.yml` is callable with `workflow_call`); the release is built only if it passes. Before this a release reached PyPI whatever the tests said.
 
 ## 1.3.2 — 2026-11-30
 
