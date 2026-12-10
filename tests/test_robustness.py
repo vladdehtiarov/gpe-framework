@@ -27,6 +27,7 @@ from gpe import (
     Rule,
     compile_explanations,
 )
+from .compat import NAN_TREES, needs_nan_forests, needs_nan_trees
 from gpe.metrics import aggregate_metrics, compare_explanations, precision_score
 from gpe.novel_methods import (
     GPECounterfactual,
@@ -73,6 +74,8 @@ def clean():
 
 @pytest.fixture(scope="module")
 def missing():
+    if not NAN_TREES:
+        pytest.skip("this scikit-learn does not fit decision trees on data with NaN (needs 1.3)")
     X, y = make_missing()
     tree = DecisionTreeClassifier(max_depth=7, random_state=0).fit(X[:2000], y[:2000])
     return tree, X[:2000], X[2000:]
@@ -147,6 +150,7 @@ class TestMissingValues:
             exp = explainer.explain(x)
             assert exp.metadata["n_background"] == 0 or exp.precision >= TAU
 
+    @needs_nan_trees
     def test_missingness_only_split(self):
         """A split that separates NaN from all values has threshold +inf."""
         rng = np.random.default_rng(3)
@@ -176,6 +180,7 @@ class TestMissingValues:
             assert compiled.rule.conditions == online.rule.conditions
             assert compiled.rule.evaluate(x)
 
+    @needs_nan_trees
     @pytest.mark.parametrize("name", ["core", "certified"])
     def test_masks_decode_to_rules_after_merging_with_missing_values(self, name):
         """
@@ -313,6 +318,7 @@ class TestSerialization:
             if exp.original_rule is not None:
                 assert back.original_rule.conditions == exp.original_rule.conditions
 
+    @needs_nan_trees
     def test_infinite_threshold_survives(self):
         rng = np.random.default_rng(3)
         X = rng.normal(size=(400, 2))
@@ -583,6 +589,7 @@ class TestEnsemble:
             exp = explainer.explain(x)
             assert exp.rule.evaluate(x)
 
+    @needs_nan_forests
     def test_missing_value_stays_inside_the_rule(self, clean):
         _, X_tr, X_te = clean
         X = X_tr.copy()

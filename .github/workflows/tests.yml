@@ -19,3 +19,20 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
       - run: pytest tests/ -q
+
+  # The oldest Python and the lowest versions setup.py declares. The library test files only:
+  # the others need the experiment dependencies. Tests that need NaN in trees skip on scikit-learn < 1.3.
+  minimum:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+      - run: pip install -c constraints-min.txt -e ".[dev]"
+      - run: pip list
+      - run: >
+          pytest -q
+          tests/test_assumption_counterexamples.py tests/test_certified.py tests/test_core.py
+          tests/test_facts.py tests/test_metrics.py tests/test_robustness.py
+          tests/test_tree_utils.py tests/test_variants.py

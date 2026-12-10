@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+No change to the package. The declared minimum versions are now tested.
+
+### Added
+- CI job `minimum`: Python 3.8 with numpy 1.20.0, pandas 1.3.0, scikit-learn 1.0.0, scipy 1.7.0, matplotlib 3.4.0 and pytest 7.0.0 (`constraints-min.txt`), on the eight library test files. Before this the declared `python_requires>=3.8` and the lower bounds were never run; CI covered 3.10 to 3.13 with the newest packages. All eight files pass there (248 passed, 40 skipped) on Python 3.8 and 3.9, and on the lowest versions that have macOS arm64 wheels on 3.8, 3.9 and 3.10.
+- `edge/mutation/`: 29 recorded mutants of the C port and the script that runs the host tests against them (`results.csv`, `README.md`). `tests/test_edge_ports.py` reads `GPE_EDGE_C_DIR` and `GPE_EDGE_EXTRA_CFLAGS`; unset, nothing changes.
+- A test of 16-bit feature indices above 255 in the rule hash and in the literals of the C port (`TestWideFeatureIndex`); the mutation run showed that no earlier test reached the high byte.
+
+### Changed
+- Tests that need a tree or a forest fitted on data with NaN are skipped on scikit-learn older than 1.3 (trees) or 1.4 (forests), which cannot build such a model (`tests/compat.py`). They failed there with "Input contains NaN". The package does not need these versions: it reads `missing_go_to_left` only when it exists.
+- With numpy 1.20, matplotlib 3.4 needs Pillow older than 10.3 for plotting.
+
 ## 1.3.2 — 2026-11-30
 
 Rules, counts and bounds are computed as in 1.3.1. What changed is what a certificate says about its bound and how a rule is read back from a bit mask.

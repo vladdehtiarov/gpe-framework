@@ -23,6 +23,7 @@ from gpe import (
     lower_bound,
     min_coverage,
 )
+from .compat import needs_nan_trees
 from gpe.certified import _superset_sum, clopper_pearson_upper
 from gpe.explanation import Certificate, Explanation, Rule
 from gpe.tree_utils import get_decision_path, get_leaf_paths, simplify_conditions
@@ -479,6 +480,7 @@ class TestValidation:
         with pytest.raises(ValueError):
             CertifiedGPE(tree, X_cal).explain(X_te[0], X_tr)
 
+    @needs_nan_trees
     def test_nan_instance_gets_a_rule_true_on_it(self, data):
         tree, _, X_cal, X_te = data
         x = X_te[0].copy()

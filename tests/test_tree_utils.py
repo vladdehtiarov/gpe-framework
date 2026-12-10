@@ -9,6 +9,7 @@ from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier,
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
+from .compat import needs_nan_trees
 from gpe import tree_utils
 from gpe.explanation import Condition, Rule
 from gpe.tree_utils import (
@@ -91,6 +92,7 @@ class TestSimplifyByBruteForce:
 class TestPathRouting:
     """The path has to end where predict goes, also on versions of sklearn whose decision_path does not."""
 
+    @needs_nan_trees
     @pytest.mark.parametrize("seed", range(3))
     def test_path_ends_in_the_leaf_of_apply(self, seed):
         rng = np.random.default_rng(seed)
