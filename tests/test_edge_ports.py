@@ -468,6 +468,45 @@ class TestDeepTree:
             expected = explainer.explain(x.astype(np.float64)).rule.conditions
             assert got[1] == reference.conditions_signature(int(p), expected)
 
+    def test_chain_of_depth_32_with_32_distinct_features_at_the_default_limit(self, tmp_path):
+        """Row j of class 0 is all ones except feature j; the last row is all ones, class 1. Each feature
+        peels exactly one row, so the tree is a chain of 32 splits whatever order scikit-learn picks, and the
+        class-0 row at its end has 32 different features on its path (the sets are kept in 32-bit masks).
+        Only the last feature matters for that row, so the abductive walk leaves 31 features free and keeps
+        a leaf for each on its stack at once: depth + 1 = 33 entries, more than GPE_MAX_DEPTH - 2."""
+        d = 32
+        X = np.vstack([1.0 - np.eye(d), np.ones((1, d))])
+        y = np.r_[np.zeros(d, dtype=int), 1]
+        model = DecisionTreeClassifier(random_state=0).fit(X, y)
+        assert model.get_depth() == d
+        depth_of = np.asarray(model.decision_path(X.astype(np.float32)).sum(axis=1)).ravel() - 1
+        deep = int(np.argmax(depth_of))
+        assert depth_of[deep] == d and deep < d and y[deep] == 0
+        path = model.decision_path(X[deep:deep + 1].astype(np.float32)).indices
+        assert len({int(model.tree_.feature[n]) for n in path if model.tree_.feature[n] >= 0}) == d
+
+        rng = np.random.RandomState(4)
+        background = np.vstack([X, (rng.rand(300, d) < 0.8).astype(np.float64)])
+        explainer = GPEExplainer(model, X_train=background, min_precision=0.95)
+        compiled = compile_explanations(explainer)
+        export_header(model, X_background=background, compiled=compiled, min_precision=0.95).write(tmp_path / "gpe_model.h")
+        runner = Runner(tmp_path)  # the default GPE_MAX_DEPTH, 32
+        rows = np.vstack([X, background[len(X):len(X) + 30]]).astype(np.float32)
+        classes = model.predict(rows.astype(np.float64))
+        for method in ("compiled", "online", "axp"):
+            for got, x, p in zip(runner.rules(method, rows), rows, classes):
+                if method == "compiled":
+                    kept = compiled.explain(x.astype(np.float64)).rule.conditions
+                elif method == "online":
+                    kept = explainer.explain(x.astype(np.float64)).rule.conditions
+                else:
+                    _, kept, _ = reference.axp_reference(model, x.astype(np.float64))
+                assert got[0] == p
+                assert sorted(got[2]) == sorted(reference.condition_literal(c) for c in kept)
+                assert got[1] == reference.conditions_signature(int(p), kept)
+        # the last feature on the path is the one that separates the row from the class-1 row
+        assert [lit[0] for lit in runner.rules("axp", rows[deep:deep + 1])[0][2]] == [deep]
+
     def test_a_tree_deeper_than_the_build_limit_is_refused_at_compile_time(self, tmp_path):
         X, y = make_classification(n_samples=6000, n_features=10, n_informative=8, flip_y=0.1, random_state=4)
         model = DecisionTreeClassifier(max_depth=20, random_state=0).fit(X, y)

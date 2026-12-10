@@ -177,6 +177,8 @@ def main(argv=None) -> int:
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--sanitize", action="store_true", help="also run every mutant with the sanitizer flags")
     ap.add_argument("--out", type=Path, default=HERE / "results.csv")
+    ap.add_argument("--fail-if-missed", action="store_true",
+                    help="exit 1 when a selected mutant is not detected (in the sanitized pass with --sanitize)")
     args = ap.parse_args(argv)
 
     chosen = [m for m in MUTANTS if not args.ids or m[0] in args.ids]
@@ -226,6 +228,12 @@ def main(argv=None) -> int:
             w.writerow(row)
     for m, r in zip(chosen, rows):
         print(m[0], r.get("status"), "plain:", r.get("count"), "san:", r.get("count_san"), flush=True)
+    if args.fail_if_missed:
+        key = "count_san" if sanitize else "count"
+        missed = [m[0] for m, r in zip(chosen, rows) if r["status"] != "ok" or not r.get(key)]
+        if missed:
+            print("not detected:", " ".join(missed), file=sys.stderr)
+            return 1
     return 0
 
 

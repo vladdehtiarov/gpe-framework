@@ -36,3 +36,19 @@ jobs:
           tests/test_assumption_counterexamples.py tests/test_certified.py tests/test_core.py
           tests/test_facts.py tests/test_metrics.py tests/test_robustness.py
           tests/test_tree_utils.py tests/test_variants.py
+
+  # The C port under AddressSanitizer and UndefinedBehaviorSanitizer. The unmodified sources must pass;
+  # mutant M27 (AXp walk stack two entries short of the limit) is invisible without a memory checker
+  # and must be caught here. The full mutation table is edge/mutation/results.csv.
+  sanitize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]" shap
+      - run: >
+          GPE_EDGE_EXTRA_CFLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
+          ASAN_OPTIONS=detect_leaks=0 pytest tests/test_edge_ports.py -q
+      - run: python edge/mutation/run_mutation.py M24 M27 --sanitize --fail-if-missed --out "$RUNNER_TEMP/san.csv"
