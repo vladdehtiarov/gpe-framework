@@ -17,6 +17,7 @@ Author: Vladyslav Dehtiarov
 
 import itertools
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,9 @@ from edge.export_c import export_header, need_table  # noqa: E402
 from gpe import GPEExplainer, compile_explanations  # noqa: E402
 
 EDGE = ROOT / "edge"
+# The sources under test. GPE_EDGE_C_DIR points the tests at another copy of edge/c, which is how
+# edge/mutation/run_mutation.py runs them against broken versions; unset, it is edge/c.
+C_DIR = Path(os.environ.get("GPE_EDGE_C_DIR") or EDGE / "c")
 
 
 def _find_compiler():
@@ -51,12 +55,14 @@ pytestmark = [
     pytest.mark.filterwarnings("ignore:invalid value encountered in reduce:RuntimeWarning"),
 ]
 
-CFLAGS = ["-std=c99", "-O2", "-Wall", "-Wextra", "-pedantic", "-Werror"]
-LIB = [str(EDGE / "c" / name) for name in ("gpe_core.c", "gpe_shap.c", "gpe_axp.c")]
+# GPE_EDGE_EXTRA_CFLAGS adds compiler flags, for example -fsanitize=address,undefined
+CFLAGS = ["-std=c99", "-O2", "-Wall", "-Wextra", "-pedantic", "-Werror",
+          *shlex.split(os.environ.get("GPE_EDGE_EXTRA_CFLAGS", ""))]
+LIB = [str(C_DIR / name) for name in ("gpe_core.c", "gpe_shap.c", "gpe_axp.c")]
 
 
 def compile_c(sources, header_dir, out, extra=()):
-    cmd = [CC, *CFLAGS, f"-I{EDGE / 'c'}", f"-I{header_dir}", f"-I{EDGE / 'firmware' / 'common'}",
+    cmd = [CC, *CFLAGS, f"-I{C_DIR}", f"-I{header_dir}", f"-I{EDGE / 'firmware' / 'common'}",
            '-DGPE_MODEL_HEADER="gpe_model.h"', *extra, *sources, "-o", str(out)]
     done = subprocess.run(cmd, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
@@ -402,6 +408,32 @@ class TestInfinity:
         assert sc.runner.rules("compiled", inf_rows) == sc.runner.rules("compiled", finite_rows)
 
 
+class TestWideFeatureIndex:
+    def test_feature_indices_above_255_reach_the_rule_hash_and_the_literals(self, tmp_path):
+        """Both bytes of a 16-bit feature index enter the hash; the other models have under 16 features."""
+        rng = np.random.RandomState(8)
+        X = rng.randn(4000, 300).astype(np.float32).astype(np.float64)
+        y = ((X[:, 130] > 0) & (X[:, 270] > -0.3)) | (X[:, 40] > 1.2)
+        model = DecisionTreeClassifier(max_depth=5, random_state=0).fit(X, y.astype(int))
+        used = {int(f) for f in model.tree_.feature if f >= 0}
+        assert {130, 270} <= used
+        explainer = GPEExplainer(model, X_train=X[:300], min_precision=0.95)
+        compiled = compile_explanations(explainer)
+        export_header(model, X_background=X[:300], compiled=compiled, min_precision=0.95).write(tmp_path / "gpe_model.h")
+        runner = Runner(tmp_path)
+        Xt = X[:300].astype(np.float32)
+        classes = np.argmax(model.tree_.value[:, 0, :], axis=1)[model.apply(Xt)]
+        for method in ("compiled", "axp"):
+            for got, x, p in zip(runner.rules(method, Xt), Xt, classes):
+                if method == "compiled":
+                    kept = compiled.explain(x.astype(np.float64)).rule.conditions
+                else:
+                    _, kept, _ = reference.axp_reference(model, x.astype(np.float64))
+                assert got[1] == reference.conditions_signature(int(p), kept)
+                assert sorted(got[2]) == sorted(reference.condition_literal(c) for c in kept)
+        assert any(f > 255 for _, _, lits in runner.rules("compiled", Xt) for f, *_ in lits)
+
+
 class TestHostTimingIsLabelled:
     def test_timing_mode_reports_host_nanoseconds(self, scenario):
         path = scenario.dir / "few.f32"
@@ -441,7 +473,7 @@ class TestDeepTree:
         model = DecisionTreeClassifier(max_depth=20, random_state=0).fit(X, y)
         assert model.get_depth() > 16
         export_header(model).write(tmp_path / "gpe_model.h")
-        cmd = [CC, "-std=c99", "-DGPE_MAX_DEPTH=16", f"-I{EDGE / 'c'}", f"-I{tmp_path}",
+        cmd = [CC, "-std=c99", "-DGPE_MAX_DEPTH=16", f"-I{C_DIR}", f"-I{tmp_path}",
                '-DGPE_MODEL_HEADER="gpe_model.h"', str(EDGE / "host" / "harness.c"), *LIB, "-o", str(tmp_path / "x")]
         done = subprocess.run(cmd, capture_output=True, text=True)
         assert done.returncode != 0 and "GPE_MAX_DEPTH" in done.stderr
