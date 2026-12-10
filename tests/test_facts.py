@@ -184,3 +184,50 @@ class TestFloat32:
                 for X in (values, values.astype(np.float32)):
                     single = np.array([condition.evaluate(row) for row in X])
                     assert (Rule([condition]).evaluate_batch(X) == single).all()
+
+
+def quadrants(counts, seed=0):
+    """Rows at the four points (+-1, +-1); class 1 only for (+1, +1). counts: (++, +-, -+, --).
+    With few distinct values every split threshold is 0 and ties are exact. seed is unused."""
+    rows, labels = [], []
+    for (sx, sy), n in zip([(1, 1), (1, -1), (-1, 1), (-1, -1)], counts):
+        rows.append(np.tile([float(sx), float(sy)], (n, 1)))
+        labels.append(np.full(n, int(sx == 1 and sy == 1)))
+    return np.vstack(rows), np.concatenate(labels)
+
+
+class TestPruningBoundaries:
+    """Ties and exact equality with the threshold, which random data rarely produces."""
+
+    def test_greedy_tie_removes_the_earlier_literal(self):
+        # dropping either literal leaves precision exactly 0.5 = tau; the first of equals goes
+        X, y = quadrants((100, 100, 100, 100))
+        tree = DecisionTreeClassifier(max_depth=2, random_state=0).fit(X, y)
+        exp = GPEExplainer(tree, X_train=X, min_precision=0.5).explain(np.array([1.0, 1.0]))
+        assert exp.original_rule.complexity == 2 and exp.rule.complexity == 1
+        assert exp.rule.conditions[0] == exp.original_rule.conditions[1]
+
+    def test_precision_equal_to_tau_is_accepted(self):
+        # tau = 1: a literal may go when the rule without it still has precision exactly 1
+        X, y = quadrants((100, 100, 100, 100))
+        tree = DecisionTreeClassifier(max_depth=2, random_state=0).fit(X, y)
+        explainer = GPEExplainer(tree, X_train=X, min_precision=1.0)
+        pruned = [explainer.explain(x) for x in (np.array([1.0, -1.0]), np.array([-1.0, 1.0]))]
+        assert any(e.original_rule.complexity == 2 and e.rule.complexity == 1 and e.precision == 1.0 for e in pruned)
+
+    def test_information_theoretic_picks_the_most_informative_literal(self):
+        # on the background, x0 > 0 carries far more information about the class than x1 > 0
+        X, y = quadrants((100, 10, 200, 200))
+        tree = DecisionTreeClassifier(max_depth=2, random_state=0).fit(X, y)
+        exp = GPEInformationTheoretic(tree, X_train=X, min_precision=0.9).explain(np.array([1.0, 1.0]))
+        assert exp.original_rule.complexity == 2
+        assert [c.feature_index for c in exp.rule.conditions] == [0]
+
+    def test_information_theoretic_stops_at_precision_equal_to_tau(self):
+        # the tree is fitted on balanced rows, the background is not: there x0 <= 0 alone is pure class 0
+        X, y = quadrants((100, 100, 100, 100))
+        tree = DecisionTreeClassifier(max_depth=2, random_state=0).fit(X, y)
+        B, _ = quadrants((20, 20, 300, 300))
+        explainer = GPEInformationTheoretic(tree, X_train=B, min_precision=1.0)
+        exps = [explainer.explain(x) for x in (np.array([1.0, -1.0]), np.array([-1.0, 1.0]))]
+        assert any(e.original_rule.complexity == 2 and e.rule.complexity == 1 for e in exps)

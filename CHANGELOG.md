@@ -6,8 +6,9 @@ No change to the package. The declared minimum versions are now tested.
 
 ### Added
 - CI job `minimum`: Python 3.8 with numpy 1.20.0, pandas 1.3.0, scikit-learn 1.0.0, scipy 1.7.0, matplotlib 3.4.0 and pytest 7.0.0 (`constraints-min.txt`), on the eight library test files. Before this the declared `python_requires>=3.8` and the lower bounds were never run; CI covered 3.10 to 3.13 with the newest packages. All eight files pass there (248 passed, 40 skipped) on Python 3.8 and 3.9, and on the lowest versions that have macOS arm64 wheels on 3.8, 3.9 and 3.10.
-- `edge/mutation/`: 29 recorded mutants of the C port and the script that runs the host tests against them (`results.csv`, `README.md`). `tests/test_edge_ports.py` reads `GPE_EDGE_C_DIR` and `GPE_EDGE_EXTRA_CFLAGS`; unset, nothing changes.
-- A test of 16-bit feature indices above 255 in the rule hash and in the literals of the C port (`TestWideFeatureIndex`); the mutation run showed that no earlier test reached the high byte.
+- `edge/mutation/`: 29 recorded mutants of the C port (27 detected with sanitizers, 25 without; the two survivors are equivalent) and the script that runs the host tests against them (`results.csv`, `README.md`); CI job `sanitize`. `tests/test_edge_ports.py` reads `GPE_EDGE_C_DIR` and `GPE_EDGE_EXTRA_CFLAGS`; unset, nothing changes.
+- `mutation/`: 34 recorded mutants of the Python package and the script that runs the library tests against them (`results.csv`, `README.md`): 33 detected, the survivor is equivalent in practice. The first run left 8 alive; tests for the 7 real gaps were added (`TestPruningBoundaries` in `test_facts.py`, `TestFamilyAccounting` in `test_certified.py`).
+- Tests of the C port at the largest supported size: a chain of depth 32 with 32 features on one path (compiled, online and AXp against Python at the default limit), and 16-bit feature indices above 255 in the rule hash. The first run showed that no earlier test reached either.
 
 ### Changed
 - Tests that need a tree or a forest fitted on data with NaN are skipped on scikit-learn older than 1.3 (trees) or 1.4 (forests), which cannot build such a model (`tests/compat.py`). They failed there with "Input contains NaN". The package does not need these versions: it reads `missing_go_to_left` only when it exists.

@@ -735,3 +735,38 @@ class TestCompile:
             compile_explanations(GPEExplainer(tree, X_train=X_cal), simultaneous=True)
         with pytest.raises(ValueError):
             compile_explanations(CertifiedGPE(tree, X_cal), X_background=X_cal)
+
+
+class TestFamilyAccounting:
+    @pytest.mark.parametrize("scheme", ["uniform", "layered", "chain"])
+    def test_family_size_in_the_certificate(self, data, scheme):
+        tree, _, X_cal, X_te = data
+        explainer = CertifiedGPE(tree, X_cal, alpha_scheme=scheme)
+        sizes = set()
+        for x in X_te[:60]:
+            exp = explainer.explain(x)
+            k = exp.original_rule.complexity
+            expected = 0 if k < 2 else (k - 1 if scheme == "chain" else 2 ** k - 2)
+            assert exp.certificate.family_size == expected
+            sizes.add(k)
+        assert len(sizes) > 1
+
+    @pytest.fixture
+    def short_leaves(self):
+        """A tree with one leaf of one literal and two leaves of two: y = (x0 > 0.3) and (x1 > 0)."""
+        rng = np.random.RandomState(0)
+        X = rng.randn(12000, 2)
+        y = ((X[:, 0] > 0.3) & (X[:, 1] > 0)).astype(int)
+        tree = DecisionTreeClassifier(max_depth=2, random_state=0).fit(X[:4000], y[:4000])
+        lengths = sorted(len(path) for path in get_leaf_paths(tree).values())
+        assert lengths == [1, 2, 2]
+        return tree, X[4000:]
+
+    @pytest.mark.parametrize("scheme", ["uniform", "layered"])
+    def test_simultaneous_levels_count_only_leaves_with_two_literals(self, short_leaves, scheme):
+        # two leaves with k = 2: the family has 2 + 2 = 4 subsets, the budget is shared by 2 leaves
+        tree, X_cal = short_leaves
+        table = compile_explanations(CertifiedGPE(tree, X_cal, alpha_scheme=scheme), simultaneous=True)
+        alphas = [e.certificate.alpha for e in table.entries.values() if not e.certificate.trivial]
+        assert alphas
+        assert alphas == [pytest.approx(DELTA / 4)] * len(alphas)
