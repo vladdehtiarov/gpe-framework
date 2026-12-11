@@ -39,3 +39,28 @@ Reading the table:
 - `shap` needs the node covers and leaf values (about 1.7 times the tree) and the only static RAM, a workspace sized by the depth limit `GPE_MAX_DEPTH` = 16.
 - Code sizes do not depend on the tree; differences between the boards are the instruction sets (Xtensa LX7, Cortex-M0+).
 - Flash is per method, symbol sizes from `nm -S`: code the compiler inlined into another function counts there. Firmware images as a whole (ESP-IDF, FreeRTOS, USB, Pico SDK) are not in the table.
+
+## Second series, 2026-12-11
+
+The eight trees of the second series in `../README.md` (DT-6 and DT-12 of bench2026 runs `adult`, `heloc`, `magic`, `spambase`, seed 0), built at `bd08ded` with the same containers and counted the same way. Flash per method in bytes; static RAM is zero for every method except `shap`. Per-symbol detail is in the JSON files `<board>_<dataset>_<DT>.json`.
+
+| Board | Tree | predict | compiled | online | shap | axp | shap static RAM, B |
+|---|---|---:|---:|---:|---:|---:|---:|
+| ESP32-S3 SuperMini | `adult_DT-6` | 1347 | 2002 | 77858 | 3523 | 2483 | 880 |
+| Raspberry Pi Pico | `adult_DT-6` | 1393 | 2151 | 77957 | 3583 | 2581 | 880 |
+| ESP32-S3 SuperMini | `adult_DT-12` | 14894 | 16779 | 91405 | 26494 | 16030 | 1984 |
+| Raspberry Pi Pico | `adult_DT-12` | 14940 | 16928 | 91504 | 26554 | 16128 | 1984 |
+| ESP32-S3 SuperMini | `heloc_DT-6` | 1439 | 2098 | 49950 | 3679 | 2575 | 768 |
+| Raspberry Pi Pico | `heloc_DT-6` | 1485 | 2247 | 50049 | 3739 | 2673 | 768 |
+| ESP32-S3 SuperMini | `heloc_DT-12` | 13813 | 15604 | 62324 | 24661 | 14949 | 1872 |
+| Raspberry Pi Pico | `heloc_DT-12` | 13859 | 15753 | 62423 | 24721 | 15047 | 1872 |
+| ESP32-S3 SuperMini | `magic_DT-6` | 1462 | 2122 | 23973 | 3718 | 2598 | 664 |
+| Raspberry Pi Pico | `magic_DT-6` | 1508 | 2271 | 24072 | 3778 | 2696 | 664 |
+| ESP32-S3 SuperMini | `magic_DT-12` | 13813 | 15604 | 36324 | 24661 | 14949 | 1768 |
+| Raspberry Pi Pico | `magic_DT-12` | 13859 | 15753 | 36423 | 24721 | 15047 | 1768 |
+| ESP32-S3 SuperMini | `spambase_DT-6` | 956 | 1594 | 117467 | 2860 | 2092 | 1040 |
+| Raspberry Pi Pico | `spambase_DT-6` | 1002 | 1743 | 117566 | 2920 | 2190 | 1040 |
+| ESP32-S3 SuperMini | `spambase_DT-12` | 3003 | 3854 | 119514 | 6331 | 4139 | 2144 |
+| Raspberry Pi Pico | `spambase_DT-12` | 3049 | 4003 | 119613 | 6391 | 4237 | 2144 |
+
+Over all ten trees `compiled` adds 638-1885 bytes to `predict` on the ESP32-S3 and 741-1988 on the RP2040; `online` takes 24-120 KB, nearly all of it the 500 background rows, whose size grows with the number of features (10 on magic, 57 on spambase).
